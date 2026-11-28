@@ -25,6 +25,34 @@ function messageTime(value: string) {
   }).format(new Date(value))
 }
 
+function MessagePanelSkeleton() {
+  return <section className="panel messages-panel messages-loading-panel" role="status" aria-label="Loading team messages">
+    <div className="messages-panel-heading">
+      <div>
+        <span className="message-panel-skeleton-title skeleton-block" />
+        <span className="message-panel-skeleton-meta skeleton-block" />
+      </div>
+      <span className="message-panel-skeleton-action skeleton-block" />
+    </div>
+    <div className="message-panel-skeleton-note skeleton-block" />
+    <div className="message-panel-skeleton-controls">
+      <span className="message-panel-skeleton-button skeleton-block" />
+    </div>
+    <div className="messages-list" aria-hidden="true">
+      <div className="messages-skeleton">
+        <span className="message-skeleton skeleton-block" />
+        <span className="message-skeleton own skeleton-block" />
+        <span className="message-skeleton short skeleton-block" />
+        <span className="message-skeleton own skeleton-block" />
+      </div>
+    </div>
+    <div className="messages-compose">
+      <span className="message-panel-skeleton-input skeleton-block" />
+      <span className="message-panel-skeleton-send skeleton-block" />
+    </div>
+  </section>
+}
+
 function decodeVapidPublicKey(value: string) {
   const padding = '='.repeat((4 - value.length % 4) % 4)
   const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/')
@@ -83,16 +111,21 @@ function Messages() {
   const [showRoster, setShowRoster] = useState(false)
   const [roster, setRoster] = useState<Member[]>([])
   const [rosterLoading, setRosterLoading] = useState(false)
+  const [rosterCheckedUserId, setRosterCheckedUserId] = useState<string | null>(null)
   const [rosterError, setRosterError] = useState('')
   const [rosterActionId, setRosterActionId] = useState<string | null>(null)
   const [messages, setMessages] = useState<MessageView[]>([])
   const [messagesLoading, setMessagesLoading] = useState(true)
+  const [messagesLoadedUserId, setMessagesLoadedUserId] = useState<string | null>(null)
   const [messagesError, setMessagesError] = useState('')
   const [realtimeError, setRealtimeError] = useState('')
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [deletingId, setDeletingId] = useState<number | null>(null)
   const messageListRef = useRef<HTMLDivElement>(null)
+  const memberViewLoading = Boolean(session && member && (
+    messagesLoadedUserId !== member.user_id || rosterCheckedUserId !== session.user.id
+  ))
 
   useEffect(() => {
     if (!client) return
@@ -212,6 +245,7 @@ function Messages() {
       setRosterAdmin(false)
       setShowRoster(false)
       setRoster([])
+      setRosterCheckedUserId(null)
       setRosterError('')
       return
     }
@@ -222,7 +256,10 @@ function Messages() {
     void loadRoster(session.access_token).catch((error: unknown) => {
       if (active) setRosterError(errorText(error))
     }).finally(() => {
-      if (active) setRosterLoading(false)
+      if (active) {
+        setRosterLoading(false)
+        setRosterCheckedUserId(session.user.id)
+      }
     })
     return () => { active = false }
   }, [session, loadRoster])
@@ -257,12 +294,14 @@ function Messages() {
       setMessagesError(errorText(error))
     } finally {
       setMessagesLoading(false)
+      setMessagesLoadedUserId(member.user_id)
     }
   }, [client, member])
 
   useEffect(() => {
     if (!client || !member) {
       setMessages([])
+      setMessagesLoadedUserId(null)
       return
     }
 
@@ -460,7 +499,7 @@ function Messages() {
         <ShieldCheck size={25} aria-hidden="true" />
       </section>
 
-      {session && rosterAdmin && <section className="panel messages-access-panel">
+      {session && !memberViewLoading && rosterAdmin && <section className="panel messages-access-panel">
         <button className="messages-secondary-button" type="button" onClick={() => setShowRoster((visible) => !visible)}>
           {showRoster ? 'Hide admin panel' : 'Manage parent and coach access'}
         </button>
@@ -495,7 +534,7 @@ function Messages() {
           ) : !rosterLoading ? <p>No signed-in users yet.</p> : null}
         </div>}
       </section>}
-      {session && rosterError && !rosterAdmin && <p className="messages-inline-error messages-page-error" role="alert">{rosterError}</p>}
+      {session && !memberViewLoading && rosterError && !rosterAdmin && <p className="messages-inline-error messages-page-error" role="alert">{rosterError}</p>}
 
       {!client ? <section className="panel messages-access-panel">
         <h2>Messaging is not configured yet</h2>
@@ -520,7 +559,7 @@ function Messages() {
         <p><strong>{session.user.email ?? 'This Google account'}</strong> is signed in, but is not on the approved parent-and-coach roster yet. Ask a messaging admin to approve this account.</p>
         <button className="messages-secondary-button" type="button" onClick={() => setMemberAttempt((attempt) => attempt + 1)}>Check access again</button>
         <button className="messages-secondary-button" type="button" onClick={() => void signOut()}><LogOut size={15} />Sign out</button>
-      </section> : <>
+      </section> : memberViewLoading ? <MessagePanelSkeleton /> : <>
         <section className="panel messages-panel">
           <div className="messages-panel-heading">
             <div>
