@@ -511,7 +511,6 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   flex-direction: column;
   gap: 13px;
   overflow-y: auto;
-  overscroll-behavior: contain;
 }
 .messages-skeleton { width: 100%; display: grid; align-content: start; gap: 13px; }
 .message-skeleton {
