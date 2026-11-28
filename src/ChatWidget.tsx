@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport } from 'ai'
-import { Bot, LoaderCircle, MessageCircle, Mic, MicOff, Send, X } from 'lucide-react'
+import { LoaderCircle, MessageCircle, Mic, MicOff, Send, Shield, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
@@ -133,10 +133,10 @@ function ChatWidget() {
   return <div className="ai-chat">
     {open && <section className="ai-chat-panel" aria-label="AI team chat">
       <header className="ai-chat-header">
-        <span className="ai-chat-avatar"><Bot size={18} /></span>
+        <span className="ai-chat-avatar"><Shield size={18} /></span>
         <div>
-          <strong>Team assistant</strong>
-          <small>Ask about matches and practices</small>
+          <strong>Jonas · Your CB</strong>
+          <small>Team schedule and stats</small>
         </div>
         <button className="ai-chat-close" type="button" onClick={() => setOpen(false)} aria-label="Close chat">
           <X size={18} />
@@ -145,9 +145,9 @@ function ChatWidget() {
 
       <div className="ai-chat-messages" ref={messagesRef} role="log" aria-live="polite">
         {!messages.length && <div className="ai-chat-welcome">
-          <Bot size={23} />
-          <strong>How can I help?</strong>
-          <p>Ask me about the upcoming team schedule.</p>
+          <Shield size={23} />
+          <strong>I am Jonas, your CB.</strong>
+          <p>You can ask about schedules and the stats.</p>
         </div>}
         {messages.map((message) => {
           const text = message.parts
@@ -171,7 +171,7 @@ function ChatWidget() {
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Ask about the schedule…"
+          placeholder="Ask about the schedule or the stats and probabilities…"
           aria-label="Message the team assistant"
           rows={1}
         />
