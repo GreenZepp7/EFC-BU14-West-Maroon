@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowLeft, LogIn, LogOut, MessageCircle, Send, ShieldCheck, Trash2 } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
@@ -272,10 +272,11 @@ function Messages() {
       const { data, error } = await client.from('beta_messages')
         .select('id, sender_id, body, created_at')
         .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
         .limit(200)
       if (error) throw error
 
-      const rows = [...(data ?? [])].reverse()
+      const rows = data ?? []
       const senderIds = [...new Set(rows.map((message) => message.sender_id))]
       let authors: Pick<Member, 'user_id' | 'display_name' | 'role'>[] = []
       if (senderIds.length) {
@@ -324,9 +325,9 @@ function Messages() {
     }
   }, [client, member, loadMessages])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const list = messageListRef.current
-    if (list) list.scrollTo({ top: list.scrollHeight })
+    if (list) list.scrollTo({ top: 0 })
   }, [messages])
 
   async function signIn() {
@@ -587,7 +588,7 @@ function Messages() {
           </div>
           {realtimeError && <p className="messages-inline-error" role="status">{realtimeError}</p>}
           {messagesError && <p className="messages-inline-error" role="alert">{messagesError}</p>}
-          <div className="messages-list" ref={messageListRef} role="log" aria-label="Team messages" aria-live="polite" aria-busy={messagesLoading}>
+          <div className="messages-list" ref={messageListRef} role="region" aria-label="Team messages" aria-live="polite" aria-busy={messagesLoading}>
             {messagesLoading && messages.length === 0 ? <div className="messages-skeleton" role="status" aria-label="Loading team messages">
               <span className="message-skeleton skeleton-block" />
               <span className="message-skeleton own skeleton-block" />
