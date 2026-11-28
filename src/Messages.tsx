@@ -86,7 +86,7 @@ function Messages() {
   const [rosterError, setRosterError] = useState('')
   const [rosterActionId, setRosterActionId] = useState<string | null>(null)
   const [messages, setMessages] = useState<MessageView[]>([])
-  const [messagesLoading, setMessagesLoading] = useState(false)
+  const [messagesLoading, setMessagesLoading] = useState(true)
   const [messagesError, setMessagesError] = useState('')
   const [realtimeError, setRealtimeError] = useState('')
   const [draft, setDraft] = useState('')
@@ -548,8 +548,14 @@ function Messages() {
           </div>
           {realtimeError && <p className="messages-inline-error" role="status">{realtimeError}</p>}
           {messagesError && <p className="messages-inline-error" role="alert">{messagesError}</p>}
-          <div className="messages-list" ref={messageListRef} role="log" aria-label="Team messages" aria-live="polite">
-            {messagesLoading && messages.length === 0 ? <p className="messages-empty">Loading messages…</p> :
+          <div className="messages-list" ref={messageListRef} role="log" aria-label="Team messages" aria-live="polite" aria-busy={messagesLoading}>
+            {messagesLoading && messages.length === 0 ? <div className="messages-skeleton" role="status" aria-label="Loading team messages">
+              <span className="message-skeleton skeleton-block" />
+              <span className="message-skeleton own skeleton-block" />
+              <span className="message-skeleton short skeleton-block" />
+              <span className="message-skeleton own skeleton-block" />
+            </div> :
+              messagesError ? <p className="messages-empty">Messages couldn’t be loaded.</p> :
               messages.length ? messages.map((message) => <article className={`message-item ${message.sender_id === session.user.id ? 'own' : ''}`} key={message.id}>
                 <div className="message-item-heading">
                   <strong>{message.author?.display_name ?? 'Former member'}</strong>

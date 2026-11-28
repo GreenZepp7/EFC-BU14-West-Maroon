@@ -500,6 +500,20 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+.messages-skeleton { width: 100%; display: grid; align-content: start; gap: 13px; }
+.message-skeleton {
+  display: block;
+  width: min(66%, 380px);
+  height: 58px;
+  border-radius: 5px 12px 12px;
+}
+.message-skeleton.own {
+  justify-self: end;
+  width: min(54%, 320px);
+  height: 46px;
+  border-radius: 12px 5px 12px 12px;
+}
+.message-skeleton.short { width: min(48%, 260px); height: 42px; }
 .message-item {
   width: fit-content;
   max-width: min(82%, 620px);
