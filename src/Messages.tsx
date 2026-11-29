@@ -276,7 +276,7 @@ function Messages() {
         .limit(200)
       if (error) throw error
 
-      const rows = data ?? []
+      const rows = [...(data ?? [])].reverse()
       const senderIds = [...new Set(rows.map((message) => message.sender_id))]
       let authors: Pick<Member, 'user_id' | 'display_name' | 'role'>[] = []
       if (senderIds.length) {
@@ -327,7 +327,7 @@ function Messages() {
 
   useLayoutEffect(() => {
     const list = messageListRef.current
-    if (list) list.scrollTo({ top: 0 })
+    if (list) list.scrollTo({ top: list.scrollHeight })
   }, [messages])
 
   async function signIn() {
