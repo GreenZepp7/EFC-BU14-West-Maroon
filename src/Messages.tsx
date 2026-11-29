@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowLeft, LogIn, LogOut, MessageCircle, Send, ShieldCheck, Trash2 } from 'lucide-react'
+import { ArrowLeft, LogIn, LogOut, MessageCircle, Mic, MicOff, Send, ShieldCheck, Trash2 } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 import { supabase } from './supabase'
@@ -11,6 +11,38 @@ type Message = Database['public']['Tables']['beta_messages']['Row']
 type MessageView = Message & { author: Pick<Member, 'display_name' | 'role'> | null }
 type PushStatus = 'checking' | 'unsupported' | 'off' | 'on' | 'denied' | 'error'
 const memberRoles: Member['role'][] = ['parent', 'coach', 'player']
+
+type SpeechRecognitionResultEvent = {
+  results: ArrayLike<ArrayLike<{ transcript: string }>>
+}
+
+type SpeechRecognitionErrorEvent = {
+  error: string
+}
+
+type SpeechRecognitionLike = {
+  lang: string
+  continuous: boolean
+  interimResults: boolean
+  onresult: ((event: SpeechRecognitionResultEvent) => void) | null
+  onerror: ((event: SpeechRecognitionErrorEvent) => void) | null
+  onend: (() => void) | null
+  start: () => void
+  stop: () => void
+  abort: () => void
+}
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike
+type WindowWithSpeechRecognition = Window & {
+  SpeechRecognition?: SpeechRecognitionConstructor
+  webkitSpeechRecognition?: SpeechRecognitionConstructor
+}
+
+function getSpeechRecognitionConstructor() {
+  if (typeof window === 'undefined') return undefined
+  const speechWindow = window as WindowWithSpeechRecognition
+  return speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition
+}
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
@@ -120,9 +152,16 @@ function Messages() {
   const [messagesError, setMessagesError] = useState('')
   const [realtimeError, setRealtimeError] = useState('')
   const [draft, setDraft] = useState('')
+  const [isListening, setIsListening] = useState(false)
+  const [voiceError, setVoiceError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [deletingId, setDeletingId] = useState<number | null>(null)
   const messageListRef = useRef<HTMLDivElement>(null)
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
+  const recognitionBaseDraftRef = useRef('')
+  const SpeechRecognition = getSpeechRecognitionConstructor()
+
+  useEffect(() => () => recognitionRef.current?.abort(), [])
   const memberViewLoading = Boolean(session && member && (
     messagesLoadedUserId !== member.user_id || rosterCheckedUserId !== session.user.id
   ))
@@ -411,6 +450,54 @@ function Messages() {
     }
   }
 
+  function toggleVoiceInput() {
+    if (recognitionRef.current) {
+      recognitionRef.current.stop()
+      return
+    }
+
+    if (!SpeechRecognition) return
+
+    const recognition = new SpeechRecognition()
+    recognition.lang = navigator.language || 'en-US'
+    recognition.continuous = false
+    recognition.interimResults = true
+    recognitionBaseDraftRef.current = draft.trimEnd()
+    setVoiceError(null)
+
+    recognition.onresult = (event) => {
+      if (recognitionRef.current !== recognition) return
+      const transcript = Array.from(event.results, (result) => result[0]?.transcript ?? '').join('')
+      setDraft([recognitionBaseDraftRef.current, transcript].filter(Boolean).join(' '))
+    }
+    recognition.onerror = (event) => {
+      if (recognitionRef.current !== recognition) return
+      const errorMessages: Record<string, string> = {
+        'audio-capture': 'No microphone was found.',
+        'not-allowed': 'Microphone access was denied. Allow access and try again.',
+        'service-not-allowed': 'Voice input is blocked by the browser.',
+        'no-speech': 'No speech was detected. Try again.',
+      }
+      setVoiceError(errorMessages[event.error] ?? 'Voice input failed. Please try again.')
+      setIsListening(false)
+      recognitionRef.current = null
+    }
+    recognition.onend = () => {
+      if (recognitionRef.current === recognition) recognitionRef.current = null
+      setIsListening(false)
+    }
+    recognitionRef.current = recognition
+
+    try {
+      recognition.start()
+      setIsListening(true)
+    } catch {
+      recognitionRef.current = null
+      setIsListening(false)
+      setVoiceError('Could not start voice input. Please try again.')
+    }
+  }
+
   async function updateRosterMember(userId: string, role: Member['role'], active: boolean) {
     if (!session || rosterActionId) return
     setRosterActionId(userId)
@@ -623,10 +710,30 @@ function Messages() {
               placeholder="Write a team message…"
               required
             />
+            <button
+              className={`messages-mic-button${isListening ? ' listening' : ''}`}
+              type="button"
+              onClick={toggleVoiceInput}
+              disabled={!SpeechRecognition}
+              aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
+              aria-pressed={isListening}
+              title={!SpeechRecognition ? 'Voice input is not supported in this browser' : undefined}
+            >
+              {isListening ? <MicOff size={17} /> : <Mic size={17} />}
+            </button>
             <button className="messages-primary-button" type="submit" disabled={!draft.trim() || sending}>
               <Send size={15} />{sending ? 'Sending…' : 'Send'}
             </button>
           </form>
+          {(isListening || voiceError || !SpeechRecognition) && <p
+            className={`messages-voice-status${voiceError ? ' error' : ''}`}
+            role="status"
+            aria-live="polite"
+          >
+            {voiceError || (!SpeechRecognition
+              ? 'Voice input is not supported in this browser.'
+              : 'Listening. Tap the microphone to stop.')}
+          </p>}
           <p className="messages-character-count">{draft.length}/2000</p>
         </section>
       </>}
