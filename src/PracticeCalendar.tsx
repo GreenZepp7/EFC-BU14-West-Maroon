@@ -27,6 +27,18 @@ function mapsUrl(location: string) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`
 }
 
+function PracticeCalendarSkeleton() {
+  return <main className="practice-calendar-page practice-calendar-loading" role="status" aria-label="Loading practice schedule">
+    <div className="practice-loading-title">
+      <span className="skeleton-block skeleton-eyebrow" />
+      <span className="skeleton-block skeleton-title" />
+      <span className="skeleton-block skeleton-summary" />
+    </div>
+    <div className="skeleton-block practice-loading-day" />
+    <div className="skeleton-block practice-loading-calendar" />
+  </main>
+}
+
 function PracticeCalendar() {
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [month, setMonth] = useState(() => {
@@ -122,7 +134,7 @@ function PracticeCalendar() {
       <a className="source-link" href="/"><ArrowLeft size={14} />Season dashboard</a>
     </header>
 
-    <main className="practice-calendar-page">
+    {status === 'loading' ? <PracticeCalendarSkeleton /> : <main className="practice-calendar-page">
       <section className="practice-calendar-title">
         <div>
           <div className="eyebrow"><span />TEAMSNAP <b>·</b> TEAM CALENDAR</div>
@@ -154,7 +166,7 @@ function PracticeCalendar() {
             </div>
           </button>)}
         </div> : <p className="practice-calendar-message">
-          {status === 'loading' ? 'Loading events…' : status === 'error' ? 'Try reloading the page to reconnect to TeamSnap.' : 'No events scheduled for this day.'}
+          {status === 'error' ? 'Try reloading the page to reconnect to TeamSnap.' : 'No events scheduled for this day.'}
         </p>}
       </section>
 
@@ -224,10 +236,9 @@ function PracticeCalendar() {
             </div>
           })}
         </div>
-        {status === 'loading' && <p className="practice-calendar-message">Loading TeamSnap events…</p>}
       </section>
 
-    </main>
+    </main>}
     <dialog
       className="practice-event-dialog"
       ref={dialogRef}
