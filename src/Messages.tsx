@@ -822,7 +822,7 @@ function Messages() {
           <div className="messages-list" ref={messageListRef} role="region" aria-label="Team messages" aria-live="polite">
             {messagesLoading && messages.length === 0 ? <p className="messages-empty">Loading messages…</p> :
               messages.length ? messages.map((message) => <article
-                className={`message-item ${message.sender_id === session.user.id ? 'own' : ''}`}
+                className={`message-item ${message.sender_id === session.user.id ? 'own' : ''}${message.reactions.length ? ' has-reactions' : ''}`}
                 key={message.id}
               >
                 <div className="message-item-heading">

@@ -638,7 +638,24 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   resize: vertical;
 }
 .message-edit-actions { margin-top: 5px; display: flex; justify-content: flex-end; gap: 5px; }
-.message-reactions { margin-top: 5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.message-item.has-reactions { margin-bottom: 24px; }
+.message-reactions {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 4px);
+  left: 8px;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 72px));
+  margin: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.message-reactions::-webkit-scrollbar { display: none; }
+.message-item.own .message-reactions { right: 8px; left: auto; }
 .message-reaction-chip {
   min-height: 25px;
   padding: 2px 7px;
