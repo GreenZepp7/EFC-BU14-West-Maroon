@@ -142,6 +142,7 @@ function Messages() {
   const [openMessageActionsId, setOpenMessageActionsId] = useState<number | null>(null)
   const [openReactionPickerId, setOpenReactionPickerId] = useState<number | null>(null)
   const messageListRef = useRef<HTMLDivElement>(null)
+  const latestMessageRef = useRef<HTMLElement | null>(null)
   const lastAutoScrolledMessageIdRef = useRef<number | null>(null)
   const messageActionsRef = useRef<HTMLDivElement>(null)
   const reactionPickerRef = useRef<HTMLDivElement>(null)
@@ -423,6 +424,7 @@ function Messages() {
     const newestMessageId = messages[messages.length - 1]?.id ?? null
     if (list && newestMessageId !== null && newestMessageId !== lastAutoScrolledMessageIdRef.current) {
       list.scrollTo({ top: list.scrollHeight })
+      latestMessageRef.current?.scrollIntoView({ block: 'end' })
     }
     lastAutoScrolledMessageIdRef.current = newestMessageId
   }, [messages, loadingInitialData])
@@ -819,7 +821,11 @@ function Messages() {
           {messagesError && <p className="messages-inline-error" role="alert">{messagesError}</p>}
           <div className="messages-list" ref={messageListRef} role="region" aria-label="Team messages" aria-live="polite">
             {messagesLoading && messages.length === 0 ? <p className="messages-empty">Loading messages…</p> :
-              messages.length ? messages.map((message) => <article className={`message-item ${message.sender_id === session.user.id ? 'own' : ''}`} key={message.id}>
+              messages.length ? messages.map((message, index) => <article
+                className={`message-item ${message.sender_id === session.user.id ? 'own' : ''}`}
+                key={message.id}
+                ref={index === messages.length - 1 ? latestMessageRef : null}
+              >
                 <div className="message-item-heading">
                   <strong>{message.author?.display_name ?? 'Former member'}</strong>
                   <span>{message.author?.role ?? 'member'} · {messageTime(message.created_at)}</span>
