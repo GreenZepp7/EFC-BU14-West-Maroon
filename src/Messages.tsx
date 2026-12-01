@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { ArrowLeft, Check, LogIn, LogOut, MessageCircle, Mic, MicOff, MoreHorizontal, Pencil, Send, ShieldCheck, SmilePlus, Trash2, X } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import type { Database } from './database.types'
@@ -140,11 +140,17 @@ function Messages() {
   const messageListRef = useRef<HTMLDivElement>(null)
   const messageActionsRef = useRef<HTMLDivElement>(null)
   const reactionPickerRef = useRef<HTMLDivElement>(null)
+  const longPressTimerRef = useRef<number | null>(null)
+  const longPressOriginRef = useRef<{ x: number; y: number } | null>(null)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   const recognitionBaseDraftRef = useRef('')
   const SpeechRecognition = getSpeechRecognitionConstructor()
+  const installedApp = isInstalledApp()
 
   useEffect(() => () => recognitionRef.current?.abort(), [])
+  useEffect(() => () => {
+    if (longPressTimerRef.current !== null) window.clearTimeout(longPressTimerRef.current)
+  }, [])
 
   useEffect(() => {
     if (openMessageActionsId === null && openReactionPickerId === null) return
@@ -631,7 +637,40 @@ function Messages() {
     }
   }
 
-  return <div className="messages-shell">
+  function cancelMessageLongPress() {
+    if (longPressTimerRef.current !== null) window.clearTimeout(longPressTimerRef.current)
+    longPressTimerRef.current = null
+    longPressOriginRef.current = null
+  }
+
+  function startMessageLongPress(messageId: number, event: ReactPointerEvent<HTMLParagraphElement>) {
+    cancelMessageLongPress()
+    if (!installedApp || event.pointerType !== 'touch') return
+
+    longPressOriginRef.current = { x: event.clientX, y: event.clientY }
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTimerRef.current = null
+      longPressOriginRef.current = null
+      setOpenMessageActionsId(null)
+      setOpenReactionPickerId(messageId)
+    }, 500)
+  }
+
+  function moveMessageLongPress(event: ReactPointerEvent<HTMLParagraphElement>) {
+    const origin = longPressOriginRef.current
+    if (origin && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 10) {
+      cancelMessageLongPress()
+    }
+  }
+
+  function openMessageReactions(messageId: number) {
+    if (!installedApp) return
+    cancelMessageLongPress()
+    setOpenMessageActionsId(null)
+    setOpenReactionPickerId(messageId)
+  }
+
+  return <div className={`messages-shell${installedApp ? ' installed-app' : ''}`}>
     <header className="topbar">
       <a className="brand" href="/" aria-label="Eastside FC season dashboard">
         <img className="brand-logo" src="/eastside-fc-wordmark.png" alt="Eastside FC" />
@@ -801,7 +840,20 @@ function Messages() {
                     <button className="message-action-button" type="button" disabled={savingEdit}
                       onClick={() => { setEditingId(null); setEditDraft('') }}><X size={13} />Cancel</button>
                   </div>
-                </> : <p>{message.body}</p>}
+                </> : <p
+                  className="message-body"
+                  onPointerDown={(event) => startMessageLongPress(message.id, event)}
+                  onPointerMove={moveMessageLongPress}
+                  onPointerUp={cancelMessageLongPress}
+                  onPointerLeave={cancelMessageLongPress}
+                  onPointerCancel={cancelMessageLongPress}
+                  onContextMenu={(event) => {
+                    if (installedApp) {
+                      event.preventDefault()
+                      openMessageReactions(message.id)
+                    }
+                  }}
+                >{message.body}</p>}
                 <div className="message-reactions">
                   {message.reactions.map((reaction) => <button
                     className={`message-reaction-chip${reaction.reactedByMe ? ' selected' : ''}`}

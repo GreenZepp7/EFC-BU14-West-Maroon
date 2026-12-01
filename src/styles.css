@@ -517,12 +517,13 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
 .message-item-heading { margin-bottom: 5px; display: flex; align-items: center; gap: 8px; }
 .message-item-heading strong { color: #35434a; font-size: 9px; }
 .message-item-heading > span { color: #899596; font-size: 8px; }
-.message-item > p {
+.message-body {
   color: #46565b;
   font-size: 11px;
   line-height: 1.55;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+  touch-action: pan-y;
 }
 .message-action-button {
   min-width: 25px;
@@ -640,7 +641,18 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   background: transparent;
   color: #7d8889;
   cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 120ms ease;
 }
+.message-item:hover .message-add-reaction,
+.message-item:focus-within .message-add-reaction {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+}
+.messages-shell.installed-app .message-add-reaction { display: none; }
 .message-add-reaction:hover, .message-add-reaction[aria-expanded='true'] {
   border-color: #e5e9e5;
   background: #fff;
