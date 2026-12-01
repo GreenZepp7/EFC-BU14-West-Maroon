@@ -33,12 +33,17 @@ function getStatusCode(error: unknown) {
     : undefined
 }
 
+function normalizeVapidSubject(subject: string) {
+  return subject.includes(':') ? subject : `mailto:${subject}`
+}
+
 export async function POST(request: Request) {
   const supabaseUrl = process.env.VITE_SUPABASE_URL?.trim()
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
   const publicKey = process.env.VITE_VAPID_PUBLIC_KEY?.trim()
   const privateKey = process.env.VAPID_PRIVATE_KEY?.trim()
-  const subject = process.env.VAPID_SUBJECT?.trim()
+  const configuredSubject = process.env.VAPID_SUBJECT?.trim()
+  const subject = configuredSubject ? normalizeVapidSubject(configuredSubject) : undefined
   const webhookSecret = process.env.MESSAGES_PUSH_WEBHOOK_SECRET?.trim()
 
   if (!supabaseUrl || !serviceRoleKey || !publicKey || !privateKey || !subject || !webhookSecret) {

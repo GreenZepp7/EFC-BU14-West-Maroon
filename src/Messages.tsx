@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowLeft, Check, Heart, LogIn, LogOut, MessageCircle, Mic, MicOff, Pencil, Send, ShieldCheck, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Check, Heart, LogIn, LogOut, MessageCircle, Mic, MicOff, MoreHorizontal, Pencil, Send, ShieldCheck, Trash2, X } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 import { supabase } from './supabase'
@@ -134,12 +134,33 @@ function Messages() {
   const [editDraft, setEditDraft] = useState('')
   const [savingEdit, setSavingEdit] = useState(false)
   const [likingId, setLikingId] = useState<number | null>(null)
+  const [openMessageActionsId, setOpenMessageActionsId] = useState<number | null>(null)
   const messageListRef = useRef<HTMLDivElement>(null)
+  const messageActionsRef = useRef<HTMLDivElement>(null)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   const recognitionBaseDraftRef = useRef('')
   const SpeechRecognition = getSpeechRecognitionConstructor()
 
   useEffect(() => () => recognitionRef.current?.abort(), [])
+
+  useEffect(() => {
+    if (openMessageActionsId === null) return
+
+    function closeOnOutsideClick(event: PointerEvent) {
+      if (!messageActionsRef.current?.contains(event.target as Node)) setOpenMessageActionsId(null)
+    }
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpenMessageActionsId(null)
+    }
+
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [openMessageActionsId])
 
   useEffect(() => {
     if (!client) return
@@ -714,25 +735,38 @@ function Messages() {
                 <div className="message-item-heading">
                   <strong>{message.author?.display_name ?? 'Former member'}</strong>
                   <span>{message.author?.role ?? 'member'} · {messageTime(message.created_at)}</span>
-                  {message.sender_id === session.user.id && editingId !== message.id && <button
-                    className="message-action-button"
-                    type="button"
-                    aria-label={`Edit your message from ${messageTime(message.created_at)}`}
-                    title="Edit message"
-                    disabled={savingEdit || deletingId !== null}
-                    onClick={() => {
-                      setEditingId(message.id)
-                      setEditDraft(message.body)
-                    }}
-                  ><Pencil size={13} /></button>}
-                  {(message.sender_id === session.user.id || member.role === 'coach') && <button
-                    className="message-delete-button"
-                    type="button"
-                    aria-label={`Delete message from ${message.author?.display_name ?? 'former member'}`}
-                    title="Remove message"
-                    disabled={deletingId !== null}
-                    onClick={() => void deleteMessage(message.id)}
-                  ><Trash2 size={13} /></button>}
+                  {(message.sender_id === session.user.id || member.role === 'coach') && <div
+                    className="message-actions"
+                    ref={openMessageActionsId === message.id ? messageActionsRef : null}
+                  >
+                    <button
+                      className="message-menu-button"
+                      type="button"
+                      aria-label={`Message actions for ${message.author?.display_name ?? 'former member'}`}
+                      aria-expanded={openMessageActionsId === message.id}
+                      disabled={deletingId === message.id || savingEdit}
+                      onClick={() => setOpenMessageActionsId((current) => current === message.id ? null : message.id)}
+                    ><MoreHorizontal size={16} /></button>
+                    {openMessageActionsId === message.id && <div className="message-actions-menu">
+                      {message.sender_id === session.user.id && editingId !== message.id && <button
+                        type="button"
+                        disabled={deletingId !== null || savingEdit}
+                        onClick={() => {
+                          setOpenMessageActionsId(null)
+                          setEditingId(message.id)
+                          setEditDraft(message.body)
+                        }}
+                      ><Pencil size={14} />Edit message</button>}
+                      <button
+                        type="button"
+                        disabled={deletingId !== null}
+                        onClick={() => {
+                          setOpenMessageActionsId(null)
+                          void deleteMessage(message.id)
+                        }}
+                      ><Trash2 size={14} />Delete message</button>
+                    </div>}
+                  </div>}
                 </div>
                 {editingId === message.id ? <>
                   <textarea
