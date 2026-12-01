@@ -638,11 +638,11 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   resize: vertical;
 }
 .message-edit-actions { margin-top: 5px; display: flex; justify-content: flex-end; gap: 5px; }
-.message-item.has-reactions { margin-bottom: 24px; }
+.message-item.has-reactions { margin-bottom: 10px; }
 .message-reactions {
   position: absolute;
   z-index: 1;
-  top: calc(100% + 4px);
+  top: calc(100% - 8px);
   left: 8px;
   width: max-content;
   max-width: min(320px, calc(100vw - 72px));
@@ -665,6 +665,7 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   border: 1px solid #e8ebe8;
   border-radius: 14px;
   background: #fff;
+  box-shadow: 0 1px 3px rgb(34 43 40 / 12%);
   color: #6c7779;
   cursor: pointer;
   font-size: 9px;
