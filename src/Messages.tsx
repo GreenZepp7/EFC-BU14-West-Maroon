@@ -142,6 +142,7 @@ function Messages() {
   const [openMessageActionsId, setOpenMessageActionsId] = useState<number | null>(null)
   const [openReactionPickerId, setOpenReactionPickerId] = useState<number | null>(null)
   const messageListRef = useRef<HTMLDivElement>(null)
+  const lastAutoScrolledMessageIdRef = useRef<number | null>(null)
   const messageActionsRef = useRef<HTMLDivElement>(null)
   const reactionPickerRef = useRef<HTMLDivElement>(null)
   const longPressTimerRef = useRef<number | null>(null)
@@ -150,6 +151,14 @@ function Messages() {
   const recognitionBaseDraftRef = useRef('')
   const SpeechRecognition = getSpeechRecognitionConstructor()
   const installedApp = isInstalledApp()
+  const loadingInitialData = Boolean(client && (
+    !authReady
+    || (session && (
+      memberCheckedUserId !== session.user.id
+      || rosterCheckedUserId !== session.user.id
+      || (member?.user_id === session.user.id && member.active && messagesLoadedUserId !== session.user.id)
+    ))
+  ))
 
   useEffect(() => () => recognitionRef.current?.abort(), [])
   useEffect(() => () => {
@@ -405,9 +414,18 @@ function Messages() {
   }, [client, member, loadMessages])
 
   useLayoutEffect(() => {
+    if (loadingInitialData) {
+      lastAutoScrolledMessageIdRef.current = null
+      return
+    }
+
     const list = messageListRef.current
-    if (list) list.scrollTo({ top: list.scrollHeight })
-  }, [messages])
+    const newestMessageId = messages[messages.length - 1]?.id ?? null
+    if (list && newestMessageId !== null && newestMessageId !== lastAutoScrolledMessageIdRef.current) {
+      list.scrollTo({ top: list.scrollHeight })
+    }
+    lastAutoScrolledMessageIdRef.current = newestMessageId
+  }, [messages, loadingInitialData])
 
   async function signIn() {
     if (!client) return
@@ -684,15 +702,6 @@ function Messages() {
     setOpenMessageActionsId(null)
     setOpenReactionPickerId(messageId)
   }
-
-  const loadingInitialData = Boolean(client && (
-    !authReady
-    || (session && (
-      memberCheckedUserId !== session.user.id
-      || rosterCheckedUserId !== session.user.id
-      || (member?.user_id === session.user.id && member.active && messagesLoadedUserId !== session.user.id)
-    ))
-  ))
 
   if (loadingInitialData) return <MessagesLoading />
 
