@@ -142,7 +142,7 @@ function Messages() {
   const [openMessageActionsId, setOpenMessageActionsId] = useState<number | null>(null)
   const [openReactionPickerId, setOpenReactionPickerId] = useState<number | null>(null)
   const messageListRef = useRef<HTMLDivElement>(null)
-  const latestMessageRef = useRef<HTMLElement | null>(null)
+  const messageComposeRef = useRef<HTMLFormElement>(null)
   const lastAutoScrolledMessageIdRef = useRef<number | null>(null)
   const messageActionsRef = useRef<HTMLDivElement>(null)
   const reactionPickerRef = useRef<HTMLDivElement>(null)
@@ -424,7 +424,7 @@ function Messages() {
     const newestMessageId = messages[messages.length - 1]?.id ?? null
     if (list && newestMessageId !== null && newestMessageId !== lastAutoScrolledMessageIdRef.current) {
       list.scrollTo({ top: list.scrollHeight })
-      latestMessageRef.current?.scrollIntoView({ block: 'end' })
+      messageComposeRef.current?.scrollIntoView({ block: 'end' })
     }
     lastAutoScrolledMessageIdRef.current = newestMessageId
   }, [messages, loadingInitialData])
@@ -821,10 +821,9 @@ function Messages() {
           {messagesError && <p className="messages-inline-error" role="alert">{messagesError}</p>}
           <div className="messages-list" ref={messageListRef} role="region" aria-label="Team messages" aria-live="polite">
             {messagesLoading && messages.length === 0 ? <p className="messages-empty">Loading messages…</p> :
-              messages.length ? messages.map((message, index) => <article
+              messages.length ? messages.map((message) => <article
                 className={`message-item ${message.sender_id === session.user.id ? 'own' : ''}`}
                 key={message.id}
-                ref={index === messages.length - 1 ? latestMessageRef : null}
               >
                 <div className="message-item-heading">
                   <strong>{message.author?.display_name ?? 'Former member'}</strong>
@@ -937,7 +936,7 @@ function Messages() {
                 </div>
               </article>) : <p className="messages-empty">{messagesLoading ? 'Loading messages…' : 'No messages yet. Start the conversation.'}</p>}
           </div>
-          <form className="messages-compose" onSubmit={(event) => void sendMessage(event)}>
+          <form className="messages-compose" ref={messageComposeRef} onSubmit={(event) => void sendMessage(event)}>
             <label className="visually-hidden" htmlFor="message-draft">Write a team message</label>
             <textarea
               id="message-draft"
