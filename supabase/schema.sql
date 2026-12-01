@@ -66,6 +66,13 @@ create table public.beta_messages (
 
 create index beta_messages_created_at_idx on public.beta_messages (created_at);
 
+create table public.beta_message_likes (
+  message_id bigint not null references public.beta_messages (id) on delete cascade,
+  user_id uuid not null references public.beta_members (user_id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (message_id, user_id)
+);
+
 create table public.beta_push_subscriptions (
   user_id uuid not null references auth.users (id) on delete cascade,
   endpoint text not null,
@@ -110,6 +117,7 @@ grant execute on function public.is_beta_coach() to authenticated;
 
 alter table public.beta_members enable row level security;
 alter table public.beta_messages enable row level security;
+alter table public.beta_message_likes enable row level security;
 alter table public.beta_push_subscriptions enable row level security;
 
 create policy "Approved members can view member names"
@@ -124,9 +132,26 @@ create policy "Approved members can send messages as themselves"
   on public.beta_messages for insert to authenticated
   with check (public.is_beta_member() and sender_id = auth.uid());
 
-create policy "Coaches can remove messages"
+create policy "Members can remove their own messages and coaches can remove any"
   on public.beta_messages for delete to authenticated
-  using (public.is_beta_coach());
+  using (public.is_beta_coach() or (public.is_beta_member() and sender_id = auth.uid()));
+
+create policy "Members can edit their own messages"
+  on public.beta_messages for update to authenticated
+  using (public.is_beta_member() and sender_id = auth.uid())
+  with check (public.is_beta_member() and sender_id = auth.uid());
+
+create policy "Approved members can view message likes"
+  on public.beta_message_likes for select to authenticated
+  using (public.is_beta_member());
+
+create policy "Members can like messages as themselves"
+  on public.beta_message_likes for insert to authenticated
+  with check (public.is_beta_member() and user_id = auth.uid());
+
+create policy "Members can remove their own message likes"
+  on public.beta_message_likes for delete to authenticated
+  using (public.is_beta_member() and user_id = auth.uid());
 
 create policy "Members can view their push subscriptions"
   on public.beta_push_subscriptions for select to authenticated
@@ -145,10 +170,12 @@ create policy "Members can remove their push subscriptions"
   on public.beta_push_subscriptions for delete to authenticated
   using (user_id = auth.uid() and public.is_beta_member());
 
-revoke all on public.beta_members, public.beta_messages from anon, authenticated;
+revoke all on public.beta_members, public.beta_messages, public.beta_message_likes from anon, authenticated;
 revoke all on public.beta_push_subscriptions from anon, authenticated;
 grant select (user_id, display_name, role, active, created_at) on public.beta_members to authenticated;
 grant select, insert, delete on public.beta_messages to authenticated;
+grant update (body) on public.beta_messages to authenticated;
+grant select, insert, delete on public.beta_message_likes to authenticated;
 grant select, insert, update, delete on public.beta_push_subscriptions to authenticated;
 grant usage, select on sequence public.beta_messages_id_seq to authenticated;
 
@@ -161,6 +188,14 @@ begin
       and tablename = 'beta_messages'
   ) then
     alter publication supabase_realtime add table public.beta_messages;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'beta_message_likes'
+  ) then
+    alter publication supabase_realtime add table public.beta_message_likes;
   end if;
 end
 $$;

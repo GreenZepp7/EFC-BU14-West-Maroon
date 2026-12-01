@@ -55,6 +55,36 @@ export type Database = {
           referencedColumns: ['user_id']
         }]
       }
+      beta_message_likes: {
+        Row: {
+          message_id: number
+          user_id: string
+          created_at: string
+        }
+        Insert: {
+          message_id: number
+          user_id: string
+          created_at?: string
+        }
+        Update: {
+          message_id?: number
+          user_id?: string
+          created_at?: string
+        }
+        Relationships: [{
+          foreignKeyName: 'beta_message_likes_message_id_fkey'
+          columns: ['message_id']
+          isOneToOne: false
+          referencedRelation: 'beta_messages'
+          referencedColumns: ['id']
+        }, {
+          foreignKeyName: 'beta_message_likes_user_id_fkey'
+          columns: ['user_id']
+          isOneToOne: false
+          referencedRelation: 'beta_members'
+          referencedColumns: ['user_id']
+        }]
+      }
       beta_push_subscriptions: {
         Row: {
           user_id: string

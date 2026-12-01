@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowLeft, LogIn, LogOut, MessageCircle, Mic, MicOff, Send, ShieldCheck, Trash2 } from 'lucide-react'
+import { ArrowLeft, Check, Heart, LogIn, LogOut, MessageCircle, Mic, MicOff, Pencil, Send, ShieldCheck, Trash2, X } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 import { supabase } from './supabase'
@@ -8,7 +8,11 @@ import { supabase } from './supabase'
 type Member = Database['public']['Tables']['beta_members']['Row']
 type MemberAccess = Pick<Member, 'user_id' | 'display_name' | 'role' | 'active' | 'created_at'>
 type Message = Database['public']['Tables']['beta_messages']['Row']
-type MessageView = Message & { author: Pick<Member, 'display_name' | 'role'> | null }
+type MessageView = Message & {
+  author: Pick<Member, 'display_name' | 'role'> | null
+  likeCount: number
+  likedByMe: boolean
+}
 type PushStatus = 'checking' | 'unsupported' | 'off' | 'on' | 'denied' | 'error'
 const memberRoles: Member['role'][] = ['parent', 'coach', 'player']
 
@@ -55,34 +59,6 @@ function messageTime(value: string) {
     hour: 'numeric',
     minute: '2-digit',
   }).format(new Date(value))
-}
-
-function MessagePanelSkeleton() {
-  return <section className="panel messages-panel messages-loading-panel" role="status" aria-label="Loading team messages">
-    <div className="messages-panel-heading">
-      <div>
-        <span className="message-panel-skeleton-title skeleton-block" />
-        <span className="message-panel-skeleton-meta skeleton-block" />
-      </div>
-      <span className="message-panel-skeleton-action skeleton-block" />
-    </div>
-    <div className="message-panel-skeleton-note skeleton-block" />
-    <div className="message-panel-skeleton-controls">
-      <span className="message-panel-skeleton-button skeleton-block" />
-    </div>
-    <div className="messages-list" aria-hidden="true">
-      <div className="messages-skeleton">
-        <span className="message-skeleton skeleton-block" />
-        <span className="message-skeleton own skeleton-block" />
-        <span className="message-skeleton short skeleton-block" />
-        <span className="message-skeleton own skeleton-block" />
-      </div>
-    </div>
-    <div className="messages-compose">
-      <span className="message-panel-skeleton-input skeleton-block" />
-      <span className="message-panel-skeleton-send skeleton-block" />
-    </div>
-  </section>
 }
 
 function decodeVapidPublicKey(value: string) {
@@ -143,12 +119,10 @@ function Messages() {
   const [showRoster, setShowRoster] = useState(false)
   const [roster, setRoster] = useState<Member[]>([])
   const [rosterLoading, setRosterLoading] = useState(false)
-  const [rosterCheckedUserId, setRosterCheckedUserId] = useState<string | null>(null)
   const [rosterError, setRosterError] = useState('')
   const [rosterActionId, setRosterActionId] = useState<string | null>(null)
   const [messages, setMessages] = useState<MessageView[]>([])
-  const [messagesLoading, setMessagesLoading] = useState(true)
-  const [messagesLoadedUserId, setMessagesLoadedUserId] = useState<string | null>(null)
+  const [messagesLoading, setMessagesLoading] = useState(false)
   const [messagesError, setMessagesError] = useState('')
   const [realtimeError, setRealtimeError] = useState('')
   const [draft, setDraft] = useState('')
@@ -156,15 +130,16 @@ function Messages() {
   const [voiceError, setVoiceError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [deletingId, setDeletingId] = useState<number | null>(null)
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [editDraft, setEditDraft] = useState('')
+  const [savingEdit, setSavingEdit] = useState(false)
+  const [likingId, setLikingId] = useState<number | null>(null)
   const messageListRef = useRef<HTMLDivElement>(null)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   const recognitionBaseDraftRef = useRef('')
   const SpeechRecognition = getSpeechRecognitionConstructor()
 
   useEffect(() => () => recognitionRef.current?.abort(), [])
-  const memberViewLoading = Boolean(session && member && (
-    messagesLoadedUserId !== member.user_id || rosterCheckedUserId !== session.user.id
-  ))
 
   useEffect(() => {
     if (!client) return
@@ -284,7 +259,6 @@ function Messages() {
       setRosterAdmin(false)
       setShowRoster(false)
       setRoster([])
-      setRosterCheckedUserId(null)
       setRosterError('')
       return
     }
@@ -295,10 +269,7 @@ function Messages() {
     void loadRoster(session.access_token).catch((error: unknown) => {
       if (active) setRosterError(errorText(error))
     }).finally(() => {
-      if (active) {
-        setRosterLoading(false)
-        setRosterCheckedUserId(session.user.id)
-      }
+      if (active) setRosterLoading(false)
     })
     return () => { active = false }
   }, [session, loadRoster])
@@ -317,7 +288,9 @@ function Messages() {
 
       const rows = [...(data ?? [])].reverse()
       const senderIds = [...new Set(rows.map((message) => message.sender_id))]
+      const messageIds = rows.map((message) => message.id)
       let authors: Pick<Member, 'user_id' | 'display_name' | 'role'>[] = []
+      let likes: { message_id: number; user_id: string }[] = []
       if (senderIds.length) {
         const { data: memberRows, error: memberRowsError } = await client.from('beta_members')
           .select('user_id, display_name, role')
@@ -325,29 +298,45 @@ function Messages() {
         if (memberRowsError) throw memberRowsError
         authors = memberRows ?? []
       }
+      if (messageIds.length) {
+        const { data: likeRows, error: likesError } = await client.from('beta_message_likes')
+          .select('message_id, user_id')
+          .in('message_id', messageIds)
+        if (likesError) throw likesError
+        likes = likeRows ?? []
+      }
       const authorsById = new Map(authors.map((author) => [author.user_id, author]))
+      const likesByMessage = new Map<number, string[]>()
+      for (const like of likes) {
+        const users = likesByMessage.get(like.message_id) ?? []
+        users.push(like.user_id)
+        likesByMessage.set(like.message_id, users)
+      }
       setMessages(rows.map((message) => ({
         ...message,
         author: authorsById.get(message.sender_id) ?? null,
+        likeCount: likesByMessage.get(message.id)?.length ?? 0,
+        likedByMe: likesByMessage.get(message.id)?.includes(session?.user.id ?? '') ?? false,
       })))
     } catch (error) {
       setMessagesError(errorText(error))
     } finally {
       setMessagesLoading(false)
-      setMessagesLoadedUserId(member.user_id)
     }
-  }, [client, member])
+  }, [client, member, session])
 
   useEffect(() => {
     if (!client || !member) {
       setMessages([])
-      setMessagesLoadedUserId(null)
       return
     }
 
     setRealtimeError('')
     const channel = client.channel('beta-messages')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'beta_messages' }, () => {
+        void loadMessages()
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'beta_message_likes' }, () => {
         void loadMessages()
       })
       .subscribe((status) => {
@@ -547,8 +536,10 @@ function Messages() {
   }
 
   async function deleteMessage(messageId: number) {
-    if (!client || member?.role !== 'coach' || deletingId !== null) return
-    if (!window.confirm('Remove this message for everyone?')) return
+    const message = messages.find((item) => item.id === messageId)
+    if (!client || !session || !member || !message ||
+      (message.sender_id !== session.user.id && member.role !== 'coach') || deletingId !== null) return
+    if (!window.confirm('Delete this message for everyone?')) return
 
     setDeletingId(messageId)
     setMessagesError('')
@@ -560,6 +551,48 @@ function Messages() {
       setMessagesError(errorText(error))
     } finally {
       setDeletingId(null)
+    }
+  }
+
+  async function saveMessageEdit(messageId: number) {
+    const body = editDraft.trim()
+    if (!client || !session || !member || !body || savingEdit) return
+    const message = messages.find((item) => item.id === messageId)
+    if (!message || message.sender_id !== session.user.id) return
+
+    setSavingEdit(true)
+    setMessagesError('')
+    try {
+      const { error } = await client.from('beta_messages').update({ body }).eq('id', messageId)
+      if (error) throw error
+      setEditingId(null)
+      setEditDraft('')
+      await loadMessages()
+    } catch (error) {
+      setMessagesError(errorText(error))
+    } finally {
+      setSavingEdit(false)
+    }
+  }
+
+  async function toggleLike(message: MessageView) {
+    if (!client || !session || likingId !== null) return
+    setLikingId(message.id)
+    setMessagesError('')
+    try {
+      const result = message.likedByMe
+        ? await client.from('beta_message_likes').delete()
+          .eq('message_id', message.id).eq('user_id', session.user.id)
+        : await client.from('beta_message_likes').insert({
+          message_id: message.id,
+          user_id: session.user.id,
+        })
+      if (result.error) throw result.error
+      await loadMessages()
+    } catch (error) {
+      setMessagesError(errorText(error))
+    } finally {
+      setLikingId(null)
     }
   }
 
@@ -587,7 +620,7 @@ function Messages() {
         <ShieldCheck size={25} aria-hidden="true" />
       </section>
 
-      {session && !memberViewLoading && rosterAdmin && <section className="panel messages-access-panel">
+      {session && rosterAdmin && <section className="panel messages-access-panel">
         <button className="messages-secondary-button" type="button" onClick={() => setShowRoster((visible) => !visible)}>
           {showRoster ? 'Hide admin panel' : 'Manage parent and coach access'}
         </button>
@@ -622,7 +655,7 @@ function Messages() {
           ) : !rosterLoading ? <p>No signed-in users yet.</p> : null}
         </div>}
       </section>}
-      {session && !memberViewLoading && rosterError && !rosterAdmin && <p className="messages-inline-error messages-page-error" role="alert">{rosterError}</p>}
+      {session && rosterError && !rosterAdmin && <p className="messages-inline-error messages-page-error" role="alert">{rosterError}</p>}
 
       {!client ? <section className="panel messages-access-panel">
         <h2>Messaging is not configured yet</h2>
@@ -647,7 +680,7 @@ function Messages() {
         <p><strong>{session.user.email ?? 'This Google account'}</strong> is signed in, but is not on the approved parent-and-coach roster yet. Ask a messaging admin to approve this account.</p>
         <button className="messages-secondary-button" type="button" onClick={() => setMemberAttempt((attempt) => attempt + 1)}>Check access again</button>
         <button className="messages-secondary-button" type="button" onClick={() => void signOut()}><LogOut size={15} />Sign out</button>
-      </section> : memberViewLoading ? <MessagePanelSkeleton /> : <>
+      </section> : <>
         <section className="panel messages-panel">
           <div className="messages-panel-heading">
             <div>
@@ -675,19 +708,24 @@ function Messages() {
           </div>
           {realtimeError && <p className="messages-inline-error" role="status">{realtimeError}</p>}
           {messagesError && <p className="messages-inline-error" role="alert">{messagesError}</p>}
-          <div className="messages-list" ref={messageListRef} role="region" aria-label="Team messages" aria-live="polite" aria-busy={messagesLoading}>
-            {messagesLoading && messages.length === 0 ? <div className="messages-skeleton" role="status" aria-label="Loading team messages">
-              <span className="message-skeleton skeleton-block" />
-              <span className="message-skeleton own skeleton-block" />
-              <span className="message-skeleton short skeleton-block" />
-              <span className="message-skeleton own skeleton-block" />
-            </div> :
-              messagesError ? <p className="messages-empty">Messages couldn’t be loaded.</p> :
+          <div className="messages-list" ref={messageListRef} role="region" aria-label="Team messages" aria-live="polite">
+            {messagesLoading && messages.length === 0 ? <p className="messages-empty">Loading messages…</p> :
               messages.length ? messages.map((message) => <article className={`message-item ${message.sender_id === session.user.id ? 'own' : ''}`} key={message.id}>
                 <div className="message-item-heading">
                   <strong>{message.author?.display_name ?? 'Former member'}</strong>
                   <span>{message.author?.role ?? 'member'} · {messageTime(message.created_at)}</span>
-                  {member.role === 'coach' && <button
+                  {message.sender_id === session.user.id && editingId !== message.id && <button
+                    className="message-action-button"
+                    type="button"
+                    aria-label={`Edit your message from ${messageTime(message.created_at)}`}
+                    title="Edit message"
+                    disabled={savingEdit || deletingId !== null}
+                    onClick={() => {
+                      setEditingId(message.id)
+                      setEditDraft(message.body)
+                    }}
+                  ><Pencil size={13} /></button>}
+                  {(message.sender_id === session.user.id || member.role === 'coach') && <button
                     className="message-delete-button"
                     type="button"
                     aria-label={`Delete message from ${message.author?.display_name ?? 'former member'}`}
@@ -696,7 +734,31 @@ function Messages() {
                     onClick={() => void deleteMessage(message.id)}
                   ><Trash2 size={13} /></button>}
                 </div>
-                <p>{message.body}</p>
+                {editingId === message.id ? <>
+                  <textarea
+                    className="message-edit-input"
+                    aria-label="Edit message"
+                    maxLength={2000}
+                    rows={3}
+                    value={editDraft}
+                    onChange={(event) => setEditDraft(event.target.value)}
+                    disabled={savingEdit}
+                  />
+                  <div className="message-edit-actions">
+                    <button className="message-action-button" type="button" disabled={!editDraft.trim() || savingEdit}
+                      onClick={() => void saveMessageEdit(message.id)}><Check size={13} />{savingEdit ? 'Saving…' : 'Save'}</button>
+                    <button className="message-action-button" type="button" disabled={savingEdit}
+                      onClick={() => { setEditingId(null); setEditDraft('') }}><X size={13} />Cancel</button>
+                  </div>
+                </> : <p>{message.body}</p>}
+                <button
+                  className={`message-like-button${message.likedByMe ? ' liked' : ''}`}
+                  type="button"
+                  aria-label={`${message.likedByMe ? 'Unlike' : 'Like'} message${message.likeCount ? `, ${message.likeCount} likes` : ''}`}
+                  aria-pressed={message.likedByMe}
+                  disabled={likingId !== null}
+                  onClick={() => void toggleLike(message)}
+                ><Heart size={14} fill={message.likedByMe ? 'currentColor' : 'none'} />{message.likeCount || 'Like'}</button>
               </article>) : <p className="messages-empty">{messagesLoading ? 'Loading messages…' : 'No messages yet. Start the conversation.'}</p>}
           </div>
           <form className="messages-compose" onSubmit={(event) => void sendMessage(event)}>
@@ -732,7 +794,7 @@ function Messages() {
           >
             {voiceError || (!SpeechRecognition
               ? 'Voice input is not supported in this browser.'
-              : 'Listening. Tap the microphone to stop.')}
+              : 'Listening… Tap the microphone to stop.')}
           </p>}
           <p className="messages-character-count">{draft.length}/2000</p>
         </section>
