@@ -241,28 +241,6 @@ function PointsChart({ series }: { series: PointSeries[] }) {
   </>
 }
 
-function DashboardSkeleton() {
-  return <section className="dashboard-skeleton" aria-hidden="true">
-    <div className="skeleton-hero">
-      <div className="skeleton-hero-copy">
-        <span className="skeleton-block skeleton-eyebrow" />
-        <span className="skeleton-block skeleton-title" />
-        <span className="skeleton-block skeleton-summary" />
-      </div>
-      <div className="skeleton-block skeleton-next-card" />
-    </div>
-    <div className="skeleton-metrics">
-      {Array.from({ length: 8 }, (_, index) => <div className="skeleton-block skeleton-metric" key={index} />)}
-    </div>
-    <div className="skeleton-block skeleton-panel skeleton-results" />
-    <div className="skeleton-block skeleton-panel skeleton-chart" />
-    <div className="skeleton-lower-grid">
-      <div className="skeleton-block skeleton-panel skeleton-table" />
-      <div className="skeleton-block skeleton-panel skeleton-fixtures" />
-    </div>
-  </section>
-}
-
 function Dashboard() {
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [snapshot, setSnapshot] = useState<ResultsSnapshot>({ standings: [], games: [] })
@@ -415,7 +393,7 @@ function Dashboard() {
   const dashboardLoading = status === 'loading' || resultsStatus === 'loading'
 
   if (dashboardLoading) {
-    return <LoadingScreen label="Loading season dashboard"><DashboardSkeleton /></LoadingScreen>
+    return <LoadingScreen label="Loading season tracker" />
   }
 
   return <div className="dashboard-shell">

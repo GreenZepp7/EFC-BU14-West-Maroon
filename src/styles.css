@@ -166,12 +166,6 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
 .practice-calendar-title p { margin-top: 10px; color: #6d7a7e; font-size: 12px; }
 .practice-calendar-title > svg { color: var(--maroon); }
 .practice-calendar-panel, .practice-day-panel { margin-top: 17px; }
-.practice-loading-title { margin: 0 2px 20px; display: grid; gap: 12px; }
-.practice-loading-title .skeleton-eyebrow { width: 180px; }
-.practice-loading-title .skeleton-title { height: 3.75rem; max-width: 29rem; }
-.practice-loading-title .skeleton-summary { width: 260px; }
-.practice-loading-day { min-height: 180px; margin-top: 17px; }
-.practice-loading-calendar { min-height: 560px; margin-top: 17px; }
 .practice-calendar-toolbar { margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .practice-month-navigation { display: flex; align-items: center; gap: 12px; }
 .practice-month-navigation h2 { min-width: 180px; color: #29373d; font: 700 18px/1.2 'Manrope', sans-serif; text-align: center; }
@@ -261,8 +255,6 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   .practice-day-event.next-practice-event::before { width: 7px; height: 7px; background: var(--gold); box-shadow: 0 0 0 2px #f4e9dc; }
   .practice-day-event time, .practice-day-more { display: none; }
   .practice-day-panel { padding: 14px 12px; }
-  .practice-loading-calendar { min-height: 400px; }
-  .practice-loading-title .skeleton-title { height: 3rem; }
   .practice-event { grid-template-columns: 84px minmax(0, 1fr); gap: 8px; }
   .practice-event-time { font-size: 9px; }
   .practice-event-description strong { font-size: 10px; }
@@ -311,91 +303,11 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   }
 }
 
-.dashboard-skeleton {
-  display: grid;
-  gap: 1.25rem;
-  margin: 0 auto;
-  max-width: 1440px;
-  padding: 2rem clamp(1rem, 4vw, 3.5rem);
-  width: 100%;
-}
-
-.skeleton-hero,
-.skeleton-lower-grid {
-  display: grid;
-  gap: 1.25rem;
-  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 0.8fr);
-}
-
-.skeleton-hero-copy {
-  align-content: center;
-  display: grid;
-  gap: 1rem;
-  min-height: 220px;
-}
-
 .skeleton-block {
   animation: dashboard-shimmer 1.5s linear infinite;
   background: linear-gradient(100deg, #eee9e6 25%, #f8f6f4 40%, #eee9e6 55%);
   background-size: 200% 100%;
   border-radius: 0.75rem;
-}
-
-.skeleton-eyebrow {
-  height: 0.75rem;
-  max-width: 19rem;
-}
-
-.skeleton-title {
-  height: 5rem;
-  max-width: 34rem;
-}
-
-.skeleton-summary {
-  height: 1rem;
-  max-width: 22rem;
-}
-
-.skeleton-next-card {
-  min-height: 220px;
-}
-
-.skeleton-metrics {
-  display: grid;
-  gap: 0.85rem;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.skeleton-metric {
-  height: 112px;
-}
-
-.skeleton-panel {
-  min-height: 220px;
-}
-
-.skeleton-results {
-  min-height: 290px;
-}
-
-.skeleton-chart {
-  min-height: 340px;
-}
-
-.skeleton-table,
-.skeleton-fixtures {
-  min-height: 380px;
-}
-
-@media (max-width: 760px) {
-  .skeleton-hero,
-  .skeleton-lower-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .skeleton-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -430,12 +342,10 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   font-size: 11px;
 }
 .loading-screen > img { width: min(220px, 70vw); height: auto; }
-.loading-screen-content { width: 100%; max-width: 1440px; }
-.messages-loading-shimmer { width: min(340px, 85vw); display: grid; gap: 10px; }
-.messages-loading-author { width: 38%; height: 12px; }
-.messages-loading-bubble { width: 78%; height: 42px; }
-.messages-loading-bubble.own { justify-self: end; width: 64%; height: 36px; }
-.messages-loading-bubble.short { width: 52%; height: 32px; }
+.loading-screen-indicator { width: min(220px, 70vw); display: grid; gap: 8px; }
+.loading-screen-indicator .skeleton-block { height: 10px; }
+.loading-screen-indicator .skeleton-block:nth-child(2) { width: 72%; }
+.loading-screen-indicator .skeleton-block:nth-child(3) { width: 88%; }
 .messages-page { width: min(920px, calc(100% - 56px)); margin: 0 auto; padding: 30px 0 40px; }
 .messages-title {
   margin: 0 2px 20px;

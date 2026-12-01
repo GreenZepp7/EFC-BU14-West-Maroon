@@ -28,18 +28,6 @@ function mapsUrl(location: string) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`
 }
 
-function PracticeCalendarSkeleton() {
-  return <div className="practice-calendar-page practice-calendar-loading" aria-hidden="true">
-    <div className="practice-loading-title">
-      <span className="skeleton-block skeleton-eyebrow" />
-      <span className="skeleton-block skeleton-title" />
-      <span className="skeleton-block skeleton-summary" />
-    </div>
-    <div className="skeleton-block practice-loading-day" />
-    <div className="skeleton-block practice-loading-calendar" />
-  </div>
-}
-
 function PracticeCalendar() {
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [month, setMonth] = useState(() => {
@@ -127,7 +115,7 @@ function PracticeCalendar() {
   }
 
   if (status === 'loading') {
-    return <LoadingScreen label="Loading practice schedule"><PracticeCalendarSkeleton /></LoadingScreen>
+    return <LoadingScreen label="Loading practice schedule" />
   }
 
   return <div className="practice-calendar-shell">
