@@ -317,6 +317,7 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   margin: 0 auto;
   max-width: 1440px;
   padding: 2rem clamp(1rem, 4vw, 3.5rem);
+  width: 100%;
 }
 
 .skeleton-hero,
@@ -416,7 +417,7 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   text-transform: uppercase;
 }
 .messages-shell { min-height: 100vh; }
-.messages-loading-screen {
+.loading-screen {
   min-height: 100vh;
   padding: 24px;
   display: flex;
@@ -428,7 +429,8 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   color: #78868b;
   font-size: 11px;
 }
-.messages-loading-screen img { width: min(220px, 70vw); height: auto; }
+.loading-screen > img { width: min(220px, 70vw); height: auto; }
+.loading-screen-content { width: 100%; max-width: 1440px; }
 .messages-loading-shimmer { width: min(340px, 85vw); display: grid; gap: 10px; }
 .messages-loading-author { width: 38%; height: 12px; }
 .messages-loading-bubble { width: 78%; height: 42px; }

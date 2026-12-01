@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock3, MapPin, X } from 'lucide-react'
 import { eventDateKey, parseCalendar, type CalendarEvent } from './calendar'
+import LoadingScreen from './LoadingScreen'
 
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -28,7 +29,7 @@ function mapsUrl(location: string) {
 }
 
 function PracticeCalendarSkeleton() {
-  return <main className="practice-calendar-page practice-calendar-loading" role="status" aria-label="Loading practice schedule">
+  return <div className="practice-calendar-page practice-calendar-loading" aria-hidden="true">
     <div className="practice-loading-title">
       <span className="skeleton-block skeleton-eyebrow" />
       <span className="skeleton-block skeleton-title" />
@@ -36,7 +37,7 @@ function PracticeCalendarSkeleton() {
     </div>
     <div className="skeleton-block practice-loading-day" />
     <div className="skeleton-block practice-loading-calendar" />
-  </main>
+  </div>
 }
 
 function PracticeCalendar() {
@@ -125,6 +126,10 @@ function PracticeCalendar() {
     setSelectedDate(today)
   }
 
+  if (status === 'loading') {
+    return <LoadingScreen label="Loading practice schedule"><PracticeCalendarSkeleton /></LoadingScreen>
+  }
+
   return <div className="practice-calendar-shell">
     <header className="topbar">
       <a className="brand" href="/" aria-label="Eastside FC season dashboard">
@@ -134,7 +139,7 @@ function PracticeCalendar() {
       <a className="source-link" href="/"><ArrowLeft size={14} />Season dashboard</a>
     </header>
 
-    {status === 'loading' ? <PracticeCalendarSkeleton /> : <main className="practice-calendar-page">
+    <main className="practice-calendar-page">
       <section className="practice-calendar-title">
         <div>
           <div className="eyebrow"><span />TEAMSNAP <b>·</b> TEAM CALENDAR</div>
@@ -238,7 +243,7 @@ function PracticeCalendar() {
         </div>
       </section>
 
-    </main>}
+    </main>
     <dialog
       className="practice-event-dialog"
       ref={dialogRef}

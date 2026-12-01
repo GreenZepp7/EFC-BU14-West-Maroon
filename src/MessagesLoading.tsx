@@ -1,14 +1,14 @@
+import LoadingScreen from './LoadingScreen'
+
 function MessagesLoading() {
-  return <main className="messages-loading-screen" role="status" aria-label="Loading team messages">
-    <img src="/eastside-fc-wordmark.png" alt="Eastside FC" />
+  return <LoadingScreen label="Loading team messages">
     <div className="messages-loading-shimmer" aria-hidden="true">
       <span className="skeleton-block messages-loading-author" />
       <span className="skeleton-block messages-loading-bubble" />
       <span className="skeleton-block messages-loading-bubble own" />
       <span className="skeleton-block messages-loading-bubble short" />
     </div>
-    <p>Loading team messages…</p>
-  </main>
+  </LoadingScreen>
 }
 
 export default MessagesLoading

@@ -11,6 +11,7 @@ import {
 import { Analytics } from '@vercel/analytics/react'
 import { parseCalendar, type CalendarEvent } from './calendar'
 import { parseResultsHtml, type ResultsSnapshot, type Standing, type TeamFixture } from './results'
+import LoadingScreen from './LoadingScreen'
 import MessagesLoading from './MessagesLoading'
 import PracticeCalendar from './PracticeCalendar'
 import { isTeamName, TEAM_NAME } from './team'
@@ -241,7 +242,7 @@ function PointsChart({ series }: { series: PointSeries[] }) {
 }
 
 function DashboardSkeleton() {
-  return <section className="dashboard-skeleton" role="status" aria-label="Loading season dashboard">
+  return <section className="dashboard-skeleton" aria-hidden="true">
     <div className="skeleton-hero">
       <div className="skeleton-hero-copy">
         <span className="skeleton-block skeleton-eyebrow" />
@@ -413,6 +414,10 @@ function Dashboard() {
 
   const dashboardLoading = status === 'loading' || resultsStatus === 'loading'
 
+  if (dashboardLoading) {
+    return <LoadingScreen label="Loading season dashboard"><DashboardSkeleton /></LoadingScreen>
+  }
+
   return <div className="dashboard-shell">
     <header className="topbar">
       <a className="brand" href={teamUrl} target="_blank" rel="noreferrer" aria-label="Eastside FC schedule">
@@ -428,9 +433,8 @@ function Dashboard() {
       </div>
     </header>
 
-    {dashboardLoading && <DashboardSkeleton />}
-    {resultsStatus === 'error' && status !== 'loading' && <div className="notice error-notice">Automatic results refresh failed: {resultsMessage}. No saved results are being shown.</div>}
-    <main className="dashboard" hidden={dashboardLoading || resultsStatus !== 'ready'}>
+    {resultsStatus === 'error' && <div className="notice error-notice">Automatic results refresh failed: {resultsMessage}. No saved results are being shown.</div>}
+    <main className="dashboard" hidden={resultsStatus !== 'ready'}>
       <section className="hero">
         <div className="hero-copy">
           <div className="eyebrow"><span />26/27 REGIONAL CLUB LEAGUE <b>·</b> BOYS UNDER 14 <b>·</b> DIV 2 NORTH</div>
@@ -461,7 +465,7 @@ function Dashboard() {
               <small>{nextPrediction.confidence}% chance</small>
               <em>{nextPrediction.note}</em>
             </div> : null}
-          </> : <strong>{status === 'loading' ? 'Loading schedule…' : 'No upcoming fixtures found'}</strong>}
+          </> : <strong>No upcoming fixtures found</strong>}
         </aside>
       </section>
 
@@ -581,7 +585,7 @@ function Dashboard() {
       </section>
 
       <footer className="dashboard-footer">
-        <span><span className={`source-dot ${status}`} />{status === 'ready' ? 'Fixture schedule connected' : status === 'loading' ? 'Connecting to fixture schedule' : 'Fixture schedule offline'}</span>
+        <span><span className={`source-dot ${status}`} />{status === 'ready' ? 'Fixture schedule connected' : 'Fixture schedule offline'}</span>
         <span>Stats: {statsSource}</span>
       </footer>
     </main>
