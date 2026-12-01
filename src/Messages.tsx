@@ -854,7 +854,7 @@ function Messages() {
                     }
                   }}
                 >{message.body}</p>}
-                <div className="message-reactions">
+                {message.reactions.length > 0 && <div className="message-reactions">
                   {message.reactions.map((reaction) => <button
                     className={`message-reaction-chip${reaction.reactedByMe ? ' selected' : ''}`}
                     type="button"
@@ -864,35 +864,35 @@ function Messages() {
                     disabled={reactingId !== null}
                     onClick={() => void toggleReaction(message, reaction.emoji)}
                   ><span>{reaction.emoji}</span><span>{reaction.count}</span></button>)}
-                  <div
-                    className="message-reaction-picker"
-                    ref={openReactionPickerId === message.id ? reactionPickerRef : null}
-                  >
-                    <button
-                      className="message-add-reaction"
+                </div>}
+                <div
+                  className="message-reaction-picker"
+                  ref={openReactionPickerId === message.id ? reactionPickerRef : null}
+                >
+                  <button
+                    className="message-add-reaction"
+                    type="button"
+                    aria-label="Add reaction"
+                    aria-expanded={openReactionPickerId === message.id}
+                    disabled={reactingId === message.id}
+                    onClick={() => {
+                      setOpenMessageActionsId(null)
+                      setOpenReactionPickerId((current) => current === message.id ? null : message.id)
+                    }}
+                  ><SmilePlus size={16} /></button>
+                  {openReactionPickerId === message.id && <div className="message-reaction-picker-popup" aria-label="Choose a reaction">
+                    {reactionEmojis.map((emoji) => <button
                       type="button"
-                      aria-label="Add reaction"
-                      aria-expanded={openReactionPickerId === message.id}
-                      disabled={reactingId === message.id}
+                      key={emoji}
+                      aria-label={`React with ${emoji}`}
+                      aria-pressed={message.reactions.some((reaction) => reaction.emoji === emoji && reaction.reactedByMe)}
+                      disabled={reactingId !== null}
                       onClick={() => {
-                        setOpenMessageActionsId(null)
-                        setOpenReactionPickerId((current) => current === message.id ? null : message.id)
+                        setOpenReactionPickerId(null)
+                        void toggleReaction(message, emoji)
                       }}
-                    ><SmilePlus size={16} /></button>
-                    {openReactionPickerId === message.id && <div className="message-reaction-picker-popup" aria-label="Choose a reaction">
-                      {reactionEmojis.map((emoji) => <button
-                        type="button"
-                        key={emoji}
-                        aria-label={`React with ${emoji}`}
-                        aria-pressed={message.reactions.some((reaction) => reaction.emoji === emoji && reaction.reactedByMe)}
-                        disabled={reactingId !== null}
-                        onClick={() => {
-                          setOpenReactionPickerId(null)
-                          void toggleReaction(message, emoji)
-                        }}
-                      >{emoji}</button>)}
-                    </div>}
-                  </div>
+                    >{emoji}</button>)}
+                  </div>}
                 </div>
               </article>) : <p className="messages-empty">{messagesLoading ? 'Loading messages…' : 'No messages yet. Start the conversation.'}</p>}
           </div>

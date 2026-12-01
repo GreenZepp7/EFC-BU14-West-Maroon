@@ -629,7 +629,17 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
 }
 .message-reaction-chip:hover { border-color: #d7bec5; background: #fff; }
 .message-reaction-chip.selected { border-color: #d9b8c2; background: #fbf0f3; color: var(--maroon); }
-.message-reaction-picker { position: relative; }
+.message-reaction-picker {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: 100%;
+  transform: translateY(-50%);
+}
+.message-item:not(.own) .message-reaction-picker {
+  right: auto;
+  left: 100%;
+}
 .message-add-reaction {
   width: 27px;
   height: 27px;
@@ -662,7 +672,7 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   position: absolute;
   z-index: 3;
   bottom: calc(100% + 7px);
-  left: 0;
+  right: 0;
   padding: 5px;
   display: flex;
   gap: 2px;
@@ -671,7 +681,7 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   background: #fff;
   box-shadow: 0 5px 18px rgb(34 43 40 / 16%);
 }
-.message-item.own .message-reaction-picker-popup { right: 0; left: auto; }
+.message-item.own .message-reaction-picker-popup { right: auto; left: 0; }
 .message-reaction-picker-popup button {
   width: 31px;
   height: 31px;
