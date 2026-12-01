@@ -59,16 +59,19 @@ export type Database = {
         Row: {
           message_id: number
           user_id: string
+          emoji: string
           created_at: string
         }
         Insert: {
           message_id: number
           user_id: string
+          emoji?: string
           created_at?: string
         }
         Update: {
           message_id?: number
           user_id?: string
+          emoji?: string
           created_at?: string
         }
         Relationships: [{

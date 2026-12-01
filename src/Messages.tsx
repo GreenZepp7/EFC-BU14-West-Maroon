@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowLeft, Check, Heart, LogIn, LogOut, MessageCircle, Mic, MicOff, MoreHorizontal, Pencil, Send, ShieldCheck, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Check, LogIn, LogOut, MessageCircle, Mic, MicOff, MoreHorizontal, Pencil, Send, ShieldCheck, SmilePlus, Trash2, X } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 import { supabase } from './supabase'
@@ -8,13 +8,14 @@ import { supabase } from './supabase'
 type Member = Database['public']['Tables']['beta_members']['Row']
 type MemberAccess = Pick<Member, 'user_id' | 'display_name' | 'role' | 'active' | 'created_at'>
 type Message = Database['public']['Tables']['beta_messages']['Row']
+type MessageReaction = { emoji: string; count: number; reactedByMe: boolean }
 type MessageView = Message & {
   author: Pick<Member, 'display_name' | 'role'> | null
-  likeCount: number
-  likedByMe: boolean
+  reactions: MessageReaction[]
 }
 type PushStatus = 'checking' | 'unsupported' | 'off' | 'on' | 'denied' | 'error'
 const memberRoles: Member['role'][] = ['parent', 'coach', 'player']
+const reactionEmojis = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const
 
 type SpeechRecognitionResultEvent = {
   results: ArrayLike<ArrayLike<{ transcript: string }>>
@@ -133,10 +134,12 @@ function Messages() {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editDraft, setEditDraft] = useState('')
   const [savingEdit, setSavingEdit] = useState(false)
-  const [likingId, setLikingId] = useState<number | null>(null)
+  const [reactingId, setReactingId] = useState<number | null>(null)
   const [openMessageActionsId, setOpenMessageActionsId] = useState<number | null>(null)
+  const [openReactionPickerId, setOpenReactionPickerId] = useState<number | null>(null)
   const messageListRef = useRef<HTMLDivElement>(null)
   const messageActionsRef = useRef<HTMLDivElement>(null)
+  const reactionPickerRef = useRef<HTMLDivElement>(null)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   const recognitionBaseDraftRef = useRef('')
   const SpeechRecognition = getSpeechRecognitionConstructor()
@@ -144,14 +147,18 @@ function Messages() {
   useEffect(() => () => recognitionRef.current?.abort(), [])
 
   useEffect(() => {
-    if (openMessageActionsId === null) return
+    if (openMessageActionsId === null && openReactionPickerId === null) return
 
     function closeOnOutsideClick(event: PointerEvent) {
       if (!messageActionsRef.current?.contains(event.target as Node)) setOpenMessageActionsId(null)
+      if (!reactionPickerRef.current?.contains(event.target as Node)) setOpenReactionPickerId(null)
     }
 
     function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpenMessageActionsId(null)
+      if (event.key === 'Escape') {
+        setOpenMessageActionsId(null)
+        setOpenReactionPickerId(null)
+      }
     }
 
     document.addEventListener('pointerdown', closeOnOutsideClick)
@@ -160,7 +167,7 @@ function Messages() {
       document.removeEventListener('pointerdown', closeOnOutsideClick)
       document.removeEventListener('keydown', closeOnEscape)
     }
-  }, [openMessageActionsId])
+  }, [openMessageActionsId, openReactionPickerId])
 
   useEffect(() => {
     if (!client) return
@@ -311,7 +318,7 @@ function Messages() {
       const senderIds = [...new Set(rows.map((message) => message.sender_id))]
       const messageIds = rows.map((message) => message.id)
       let authors: Pick<Member, 'user_id' | 'display_name' | 'role'>[] = []
-      let likes: { message_id: number; user_id: string }[] = []
+      let likes: { message_id: number; user_id: string; emoji: string }[] = []
       if (senderIds.length) {
         const { data: memberRows, error: memberRowsError } = await client.from('beta_members')
           .select('user_id, display_name, role')
@@ -321,23 +328,25 @@ function Messages() {
       }
       if (messageIds.length) {
         const { data: likeRows, error: likesError } = await client.from('beta_message_likes')
-          .select('message_id, user_id')
+          .select('message_id, user_id, emoji')
           .in('message_id', messageIds)
         if (likesError) throw likesError
         likes = likeRows ?? []
       }
       const authorsById = new Map(authors.map((author) => [author.user_id, author]))
-      const likesByMessage = new Map<number, string[]>()
+      const reactionsByMessage = new Map<number, Map<string, MessageReaction>>()
       for (const like of likes) {
-        const users = likesByMessage.get(like.message_id) ?? []
-        users.push(like.user_id)
-        likesByMessage.set(like.message_id, users)
+        const reactions = reactionsByMessage.get(like.message_id) ?? new Map<string, MessageReaction>()
+        const reaction = reactions.get(like.emoji) ?? { emoji: like.emoji, count: 0, reactedByMe: false }
+        reaction.count += 1
+        reaction.reactedByMe ||= like.user_id === session?.user.id
+        reactions.set(like.emoji, reaction)
+        reactionsByMessage.set(like.message_id, reactions)
       }
       setMessages(rows.map((message) => ({
         ...message,
         author: authorsById.get(message.sender_id) ?? null,
-        likeCount: likesByMessage.get(message.id)?.length ?? 0,
-        likedByMe: likesByMessage.get(message.id)?.includes(session?.user.id ?? '') ?? false,
+        reactions: Array.from(reactionsByMessage.get(message.id)?.values() ?? []),
       })))
     } catch (error) {
       setMessagesError(errorText(error))
@@ -596,24 +605,29 @@ function Messages() {
     }
   }
 
-  async function toggleLike(message: MessageView) {
-    if (!client || !session || likingId !== null) return
-    setLikingId(message.id)
+  async function toggleReaction(message: MessageView, emoji: string) {
+    if (!client || !session || reactingId !== null) return
+    const currentReaction = message.reactions.find((reaction) => reaction.reactedByMe)
+    setReactingId(message.id)
     setMessagesError('')
     try {
-      const result = message.likedByMe
+      const result = currentReaction?.emoji === emoji
         ? await client.from('beta_message_likes').delete()
           .eq('message_id', message.id).eq('user_id', session.user.id)
-        : await client.from('beta_message_likes').insert({
+        : currentReaction
+          ? await client.from('beta_message_likes').update({ emoji })
+            .eq('message_id', message.id).eq('user_id', session.user.id)
+          : await client.from('beta_message_likes').insert({
           message_id: message.id,
           user_id: session.user.id,
+          emoji,
         })
       if (result.error) throw result.error
       await loadMessages()
     } catch (error) {
       setMessagesError(errorText(error))
     } finally {
-      setLikingId(null)
+      setReactingId(null)
     }
   }
 
@@ -745,7 +759,10 @@ function Messages() {
                       aria-label={`Message actions for ${message.author?.display_name ?? 'former member'}`}
                       aria-expanded={openMessageActionsId === message.id}
                       disabled={deletingId === message.id || savingEdit}
-                      onClick={() => setOpenMessageActionsId((current) => current === message.id ? null : message.id)}
+                      onClick={() => {
+                        setOpenReactionPickerId(null)
+                        setOpenMessageActionsId((current) => current === message.id ? null : message.id)
+                      }}
                     ><MoreHorizontal size={16} /></button>
                     {openMessageActionsId === message.id && <div className="message-actions-menu">
                       {message.sender_id === session.user.id && editingId !== message.id && <button
@@ -785,14 +802,46 @@ function Messages() {
                       onClick={() => { setEditingId(null); setEditDraft('') }}><X size={13} />Cancel</button>
                   </div>
                 </> : <p>{message.body}</p>}
-                <button
-                  className={`message-like-button${message.likedByMe ? ' liked' : ''}`}
-                  type="button"
-                  aria-label={`${message.likedByMe ? 'Unlike' : 'Like'} message${message.likeCount ? `, ${message.likeCount} likes` : ''}`}
-                  aria-pressed={message.likedByMe}
-                  disabled={likingId !== null}
-                  onClick={() => void toggleLike(message)}
-                ><Heart size={14} fill={message.likedByMe ? 'currentColor' : 'none'} />{message.likeCount || 'Like'}</button>
+                <div className="message-reactions">
+                  {message.reactions.map((reaction) => <button
+                    className={`message-reaction-chip${reaction.reactedByMe ? ' selected' : ''}`}
+                    type="button"
+                    key={reaction.emoji}
+                    aria-label={`${reaction.emoji}, ${reaction.count} ${reaction.count === 1 ? 'reaction' : 'reactions'}`}
+                    aria-pressed={reaction.reactedByMe}
+                    disabled={reactingId !== null}
+                    onClick={() => void toggleReaction(message, reaction.emoji)}
+                  ><span>{reaction.emoji}</span><span>{reaction.count}</span></button>)}
+                  <div
+                    className="message-reaction-picker"
+                    ref={openReactionPickerId === message.id ? reactionPickerRef : null}
+                  >
+                    <button
+                      className="message-add-reaction"
+                      type="button"
+                      aria-label="Add reaction"
+                      aria-expanded={openReactionPickerId === message.id}
+                      disabled={reactingId === message.id}
+                      onClick={() => {
+                        setOpenMessageActionsId(null)
+                        setOpenReactionPickerId((current) => current === message.id ? null : message.id)
+                      }}
+                    ><SmilePlus size={16} /></button>
+                    {openReactionPickerId === message.id && <div className="message-reaction-picker-popup" aria-label="Choose a reaction">
+                      {reactionEmojis.map((emoji) => <button
+                        type="button"
+                        key={emoji}
+                        aria-label={`React with ${emoji}`}
+                        aria-pressed={message.reactions.some((reaction) => reaction.emoji === emoji && reaction.reactedByMe)}
+                        disabled={reactingId !== null}
+                        onClick={() => {
+                          setOpenReactionPickerId(null)
+                          void toggleReaction(message, emoji)
+                        }}
+                      >{emoji}</button>)}
+                    </div>}
+                  </div>
+                </div>
               </article>) : <p className="messages-empty">{messagesLoading ? 'Loading messages…' : 'No messages yet. Start the conversation.'}</p>}
           </div>
           <form className="messages-compose" onSubmit={(event) => void sendMessage(event)}>

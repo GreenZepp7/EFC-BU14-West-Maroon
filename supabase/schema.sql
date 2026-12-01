@@ -69,6 +69,8 @@ create index beta_messages_created_at_idx on public.beta_messages (created_at);
 create table public.beta_message_likes (
   message_id bigint not null references public.beta_messages (id) on delete cascade,
   user_id uuid not null references public.beta_members (user_id) on delete cascade,
+  emoji text not null default '❤️'
+    constraint beta_message_likes_emoji_check check (emoji in ('👍', '❤️', '😂', '😮', '😢', '🙏')),
   created_at timestamptz not null default now(),
   primary key (message_id, user_id)
 );
@@ -132,7 +134,7 @@ create policy "Approved members can send messages as themselves"
   on public.beta_messages for insert to authenticated
   with check (public.is_beta_member() and sender_id = auth.uid());
 
-create policy "Members can remove their own messages and coaches can remove any"
+create policy "Message owners and coaches can delete messages"
   on public.beta_messages for delete to authenticated
   using (public.is_beta_coach() or (public.is_beta_member() and sender_id = auth.uid()));
 
@@ -152,6 +154,11 @@ create policy "Members can like messages as themselves"
 create policy "Members can remove their own message likes"
   on public.beta_message_likes for delete to authenticated
   using (public.is_beta_member() and user_id = auth.uid());
+
+create policy "Members can change their own message reactions"
+  on public.beta_message_likes for update to authenticated
+  using (public.is_beta_member() and user_id = auth.uid())
+  with check (public.is_beta_member() and user_id = auth.uid());
 
 create policy "Members can view their push subscriptions"
   on public.beta_push_subscriptions for select to authenticated
@@ -176,6 +183,7 @@ grant select (user_id, display_name, role, active, created_at) on public.beta_me
 grant select, insert, delete on public.beta_messages to authenticated;
 grant update (body) on public.beta_messages to authenticated;
 grant select, insert, delete on public.beta_message_likes to authenticated;
+grant update (emoji) on public.beta_message_likes to authenticated;
 grant select, insert, update, delete on public.beta_push_subscriptions to authenticated;
 grant usage, select on sequence public.beta_messages_id_seq to authenticated;
 
