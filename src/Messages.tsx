@@ -3,6 +3,7 @@ import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { ArrowLeft, Check, LogIn, LogOut, MessageCircle, Mic, MicOff, MoreHorizontal, Pencil, Send, ShieldCheck, SmilePlus, Trash2, X } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import type { Database } from './database.types'
+import MessagesLoading from './MessagesLoading'
 import { supabase } from './supabase'
 
 type Member = Database['public']['Tables']['beta_members']['Row']
@@ -112,6 +113,7 @@ function Messages() {
   const [authError, setAuthError] = useState('')
   const [member, setMember] = useState<MemberAccess | null>(null)
   const [memberChecked, setMemberChecked] = useState(false)
+  const [memberCheckedUserId, setMemberCheckedUserId] = useState<string | null>(null)
   const [memberAttempt, setMemberAttempt] = useState(0)
   const [memberError, setMemberError] = useState('')
   const [pushStatus, setPushStatus] = useState<PushStatus>('checking')
@@ -120,10 +122,12 @@ function Messages() {
   const [showRoster, setShowRoster] = useState(false)
   const [roster, setRoster] = useState<Member[]>([])
   const [rosterLoading, setRosterLoading] = useState(false)
+  const [rosterCheckedUserId, setRosterCheckedUserId] = useState<string | null>(null)
   const [rosterError, setRosterError] = useState('')
   const [rosterActionId, setRosterActionId] = useState<string | null>(null)
   const [messages, setMessages] = useState<MessageView[]>([])
   const [messagesLoading, setMessagesLoading] = useState(false)
+  const [messagesLoadedUserId, setMessagesLoadedUserId] = useState<string | null>(null)
   const [messagesError, setMessagesError] = useState('')
   const [realtimeError, setRealtimeError] = useState('')
   const [draft, setDraft] = useState('')
@@ -207,12 +211,14 @@ function Messages() {
     if (!client || !session) {
       setMember(null)
       setMemberChecked(false)
+      setMemberCheckedUserId(null)
       setMemberError('')
       return
     }
 
     let active = true
     setMemberChecked(false)
+    setMemberCheckedUserId(null)
     setMemberError('')
     void (async () => {
       try {
@@ -224,10 +230,12 @@ function Messages() {
         if (error) setMemberError(error.message)
         setMember(data?.active ? data : null)
         setMemberChecked(true)
+        setMemberCheckedUserId(session.user.id)
       } catch (error) {
         if (active) {
           setMemberError(errorText(error))
           setMemberChecked(true)
+          setMemberCheckedUserId(session.user.id)
         }
       }
     })()
@@ -293,17 +301,22 @@ function Messages() {
       setRosterAdmin(false)
       setShowRoster(false)
       setRoster([])
+      setRosterCheckedUserId(null)
       setRosterError('')
       return
     }
 
     let active = true
     setRosterLoading(true)
+    setRosterCheckedUserId(null)
     setRosterError('')
     void loadRoster(session.access_token).catch((error: unknown) => {
       if (active) setRosterError(errorText(error))
     }).finally(() => {
-      if (active) setRosterLoading(false)
+      if (active) {
+        setRosterLoading(false)
+        setRosterCheckedUserId(session.user.id)
+      }
     })
     return () => { active = false }
   }, [session, loadRoster])
@@ -358,12 +371,14 @@ function Messages() {
       setMessagesError(errorText(error))
     } finally {
       setMessagesLoading(false)
+      setMessagesLoadedUserId(session?.user.id ?? null)
     }
   }, [client, member, session])
 
   useEffect(() => {
     if (!client || !member) {
       setMessages([])
+      setMessagesLoadedUserId(null)
       return
     }
 
@@ -669,6 +684,17 @@ function Messages() {
     setOpenMessageActionsId(null)
     setOpenReactionPickerId(messageId)
   }
+
+  const loadingInitialData = Boolean(client && (
+    !authReady
+    || (session && (
+      memberCheckedUserId !== session.user.id
+      || rosterCheckedUserId !== session.user.id
+      || (member?.user_id === session.user.id && member.active && messagesLoadedUserId !== session.user.id)
+    ))
+  ))
+
+  if (loadingInitialData) return <MessagesLoading />
 
   return <div className={`messages-shell${installedApp ? ' installed-app' : ''}`}>
     <header className="topbar">

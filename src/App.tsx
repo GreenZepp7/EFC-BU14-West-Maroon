@@ -11,6 +11,7 @@ import {
 import { Analytics } from '@vercel/analytics/react'
 import { parseCalendar, type CalendarEvent } from './calendar'
 import { parseResultsHtml, type ResultsSnapshot, type Standing, type TeamFixture } from './results'
+import MessagesLoading from './MessagesLoading'
 import PracticeCalendar from './PracticeCalendar'
 import { isTeamName, TEAM_NAME } from './team'
 
@@ -591,7 +592,7 @@ function App() {
     const view = new URLSearchParams(window.location.search).get('view')
     return <>
       {view === 'practice' ? <PracticeCalendar /> : view === 'messages'
-        ? <Suspense fallback={<main className="messages-page" role="status">Loading messages…</main>}><Messages /></Suspense>
+        ? <Suspense fallback={<MessagesLoading />}><Messages /></Suspense>
         : <Dashboard />}
       <Suspense fallback={null}><ChatWidget /></Suspense>
       <Analytics />
