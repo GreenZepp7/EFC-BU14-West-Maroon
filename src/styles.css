@@ -341,7 +341,7 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   color: #78868b;
   font-size: 11px;
 }
-.loading-screen > img { width: min(220px, 70vw); height: auto; }
+.loading-screen > img { width: 96px; height: 96px; }
 .loading-screen-indicator { width: min(220px, 70vw); display: grid; gap: 8px; }
 .loading-screen-indicator .skeleton-block { height: 10px; }
 .loading-screen-indicator .skeleton-block:nth-child(2) { width: 72%; }
