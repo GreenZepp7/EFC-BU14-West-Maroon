@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react'
-import { ArrowLeft, Check, LogIn, LogOut, MessageCircle, Mic, MicOff, MoreHorizontal, Pencil, Send, ShieldCheck, SmilePlus, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Check, Facebook, LogIn, LogOut, MessageCircle, Mic, MicOff, MoreHorizontal, Pencil, Send, ShieldCheck, SmilePlus, Trash2, X } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 import MessagesLoading from './MessagesLoading'
@@ -429,13 +429,13 @@ function Messages() {
     lastAutoScrolledMessageIdRef.current = newestMessageId
   }, [messages, loadingInitialData])
 
-  async function signIn() {
+  async function signIn(provider: 'google' | 'facebook') {
     if (!client) return
     setAuthBusy(true)
     setAuthError('')
     try {
       const { error } = await client.auth.signInWithOAuth({
-        provider: 'google',
+        provider,
         options: { redirectTo: `${window.location.origin}/?view=messages` },
       })
       if (error) throw error
@@ -770,14 +770,17 @@ function Messages() {
 
       {!client ? <section className="panel messages-access-panel">
         <h2>Messaging is not configured yet</h2>
-        <p>Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to the environment, apply the Supabase schema, and enable Google sign-in.</p>
+        <p>Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to the environment, apply the Supabase schema, and enable Google and Facebook sign-in.</p>
       </section> : !authReady ? <section className="panel messages-access-panel" role="status">
         <p>Checking sign-in…</p>
       </section> : !session ? <section className="panel messages-access-panel">
         <h2>Parent and coach messages</h2>
-        <p>Sign in with the Google account approved for the team. Only approved parents, coaches, and players can read or send messages.</p>
-        <button className="messages-primary-button" type="button" onClick={() => void signIn()} disabled={authBusy}>
+        <p>Sign in with the Google or Facebook account approved for the team. Only approved parents, coaches, and players can read or send messages.</p>
+        <button className="messages-primary-button" type="button" onClick={() => void signIn('google')} disabled={authBusy}>
           <LogIn size={16} />{authBusy ? 'Connecting…' : 'Continue with Google'}
+        </button>
+        <button className="messages-primary-button" type="button" onClick={() => void signIn('facebook')} disabled={authBusy}>
+          <Facebook size={16} />{authBusy ? 'Connecting…' : 'Continue with Facebook'}
         </button>
       </section> : !memberChecked ? <section className="panel messages-access-panel" role="status">
         <p>Checking your beta access…</p>
@@ -788,7 +791,7 @@ function Messages() {
         <button className="messages-secondary-button" type="button" onClick={() => void signOut()}><LogOut size={15} />Sign out</button>
       </section> : !member ? <section className="panel messages-access-panel">
         <h2>Access is pending</h2>
-        <p><strong>{session.user.email ?? 'This Google account'}</strong> is signed in, but is not on the approved parent-and-coach roster yet. Ask a messaging admin to approve this account.</p>
+        <p><strong>{session.user.email ?? 'This account'}</strong> is signed in, but is not on the approved parent-and-coach roster yet. Ask a messaging admin to approve this account.</p>
         <button className="messages-secondary-button" type="button" onClick={() => setMemberAttempt((attempt) => attempt + 1)}>Check access again</button>
         <button className="messages-secondary-button" type="button" onClick={() => void signOut()}><LogOut size={15} />Sign out</button>
       </section> : <>
