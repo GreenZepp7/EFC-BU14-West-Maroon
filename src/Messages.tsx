@@ -54,6 +54,51 @@ function errorText(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
 }
 
+function authErrorExplanation(message: string) {
+  const normalized = message.toLowerCase()
+  if (normalized.includes('error getting user email from external provider')) {
+    return 'Facebook did not return an email address. Add an email to that Facebook account or choose another sign-in method.'
+  }
+  if (normalized.includes('invalid scopes')) {
+    return 'The sign-in provider rejected a requested permission. Check that the required permissions are enabled in its app settings.'
+  }
+  if (normalized.includes('access_denied') || normalized.includes('cancelled') || normalized.includes('canceled')) {
+    return 'Sign-in was canceled or permission was declined. Try again and approve the requested access.'
+  }
+  if (normalized.includes('expired') || normalized.includes('invalid') && (normalized.includes('otp') || normalized.includes('token'))) {
+    return 'This sign-in link or code has expired or was already used. Request a new one and open it once.'
+  }
+  if (normalized.includes('rate limit') || normalized.includes('too many')) {
+    return 'Too many sign-in attempts were made. Wait a little while, then try again.'
+  }
+  if (normalized.includes('redirect') && (normalized.includes('not allowed') || normalized.includes('invalid'))) {
+    return 'The return address is not on Supabase’s redirect allow list. Add this site under Auth URL Configuration and try again.'
+  }
+  return 'We could not complete sign-in. Check the error details below, then try again.'
+}
+
+function takeAuthCallbackError() {
+  const url = new URL(window.location.href)
+  const hashParams = new URLSearchParams(url.hash.slice(1))
+  const queryParams = url.searchParams
+  const message = queryParams.get('error_description') ?? hashParams.get('error_description')
+  const code = queryParams.get('error_code') ?? hashParams.get('error_code')
+  const error = queryParams.get('error') ?? hashParams.get('error')
+  if (!message && !code && !error) return null
+
+  for (const params of [queryParams, hashParams]) {
+    params.delete('error')
+    params.delete('error_code')
+    params.delete('error_description')
+    params.delete('error_uri')
+    params.delete('sb')
+  }
+  const remainingHash = hashParams.toString()
+  url.hash = remainingHash ? remainingHash : ''
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+  return message ?? code ?? error ?? 'The sign-in provider rejected the request.'
+}
+
 function messageTime(value: string) {
   return new Intl.DateTimeFormat(undefined, {
     month: 'short',
@@ -147,6 +192,7 @@ function Messages() {
   const [openReactionPickerId, setOpenReactionPickerId] = useState<number | null>(null)
   const messageListRef = useRef<HTMLDivElement>(null)
   const messageComposeRef = useRef<HTMLFormElement>(null)
+  const authErrorDialogRef = useRef<HTMLDialogElement>(null)
   const lastAutoScrolledMessageIdRef = useRef<number | null>(null)
   const messageActionsRef = useRef<HTMLDivElement>(null)
   const reactionPickerRef = useRef<HTMLDivElement>(null)
@@ -169,6 +215,18 @@ function Messages() {
   useEffect(() => () => {
     if (longPressTimerRef.current !== null) window.clearTimeout(longPressTimerRef.current)
   }, [])
+
+  useEffect(() => {
+    const callbackError = takeAuthCallbackError()
+    if (callbackError) setAuthError(callbackError)
+  }, [])
+
+  useEffect(() => {
+    const dialog = authErrorDialogRef.current
+    if (!dialog) return
+    if (authError && !dialog.open) dialog.showModal()
+    else if (!authError && dialog.open) dialog.close()
+  }, [authError, loadingInitialData])
 
   useEffect(() => {
     if (openMessageActionsId === null && openReactionPickerId === null) return
@@ -198,7 +256,7 @@ function Messages() {
     let active = true
     const { data: { subscription } } = client.auth.onAuthStateChange((_event, nextSession) => {
       if (!active) return
-      setAuthError('')
+      if (nextSession) setAuthError('')
       setSession(nextSession)
       setAuthReady(true)
     })
@@ -1031,7 +1089,33 @@ function Messages() {
         </section>
       </>}
 
-      {authError && <p className="messages-inline-error messages-page-error" role="alert">{authError}</p>}
+      <dialog
+        ref={authErrorDialogRef}
+        className="messages-auth-error-dialog"
+        aria-labelledby="messages-auth-error-title"
+        aria-describedby="messages-auth-error-description"
+        onClose={() => setAuthError('')}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close()
+        }}
+      >
+        <div className="messages-auth-error-heading">
+          <h2 id="messages-auth-error-title">Sign-in failed</h2>
+          <button
+            type="button"
+            className="messages-auth-error-close"
+            aria-label="Dismiss sign-in error"
+            onClick={() => authErrorDialogRef.current?.close()}
+          >
+            <X size={18} />
+          </button>
+        </div>
+        <p id="messages-auth-error-description">{authErrorExplanation(authError)}</p>
+        <details>
+          <summary>Error details</summary>
+          <pre>{authError}</pre>
+        </details>
+      </dialog>
       <footer className="messages-footer">
         {session && <span>Signed in as {session.user.email}</span>}
         <a href="/">Back to season dashboard</a>

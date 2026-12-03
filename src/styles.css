@@ -721,6 +721,49 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
 .messages-voice-status.error { color: #a24f50; }
 .messages-character-count { padding: 4px 20px 12px; color: #9aa3a3; font-size: 8px; text-align: right; }
 .messages-page-error { margin: 14px 0 0; }
+.messages-auth-error-dialog {
+  width: min(440px, calc(100% - 32px));
+  max-height: min(80vh, 600px);
+  margin: auto;
+  padding: 22px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 18px 60px rgb(22 34 39 / 24%);
+}
+.messages-auth-error-dialog::backdrop { background: rgb(22 34 39 / 48%); }
+.messages-auth-error-heading { display: flex; align-items: center; gap: 12px; }
+.messages-auth-error-heading h2 {
+  color: #29373d;
+  font: 700 17px/1.2 'Manrope', sans-serif;
+}
+.messages-auth-error-close {
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  color: #738184;
+  cursor: pointer;
+}
+.messages-auth-error-dialog > p { margin: 14px 0; color: #536368; font-size: 12px; line-height: 1.6; }
+.messages-auth-error-dialog details { color: #6d7a7e; font-size: 10px; }
+.messages-auth-error-dialog summary { cursor: pointer; font-weight: 700; }
+.messages-auth-error-dialog pre {
+  max-height: 180px;
+  margin: 8px 0 0;
+  overflow: auto;
+  color: #6d7a7e;
+  font: 10px/1.5 ui-monospace, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .messages-footer {
   min-height: 42px;
   display: flex;
