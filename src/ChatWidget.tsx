@@ -184,7 +184,7 @@ function ChatWidget() {
           title={!SpeechRecognition ? 'Voice input is not supported in this browser' : undefined}
           className={`ai-chat-mic${isListening ? ' listening' : ''}`}
         >
-          {isListening ? <Mic size={17} /> : <MicOff size={17} />}
+          {isListening ? <MicOff size={17} /> : <Mic size={17} />}
         </button>
         {busy ? (
           <button type="button" onClick={() => stop()} aria-label="Stop response" className="ai-chat-send">
