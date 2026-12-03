@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react'
-import { ArrowLeft, Check, Facebook, LogIn, LogOut, MessageCircle, Mic, MicOff, MoreHorizontal, Pencil, Send, ShieldCheck, SmilePlus, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Check, Facebook, LogIn, LogOut, Mail, MessageCircle, Mic, MicOff, MoreHorizontal, Pencil, Send, ShieldCheck, SmilePlus, Trash2, X } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 import MessagesLoading from './MessagesLoading'
@@ -109,8 +109,12 @@ function Messages() {
   const client = supabase
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
-  const [authBusy, setAuthBusy] = useState(false)
+  const [authBusyMethod, setAuthBusyMethod] = useState<'google' | 'facebook' | null>(null)
   const [authError, setAuthError] = useState('')
+  const [email, setEmail] = useState('')
+  const [emailFormOpen, setEmailFormOpen] = useState(false)
+  const [emailSending, setEmailSending] = useState(false)
+  const [emailSent, setEmailSent] = useState(false)
   const [member, setMember] = useState<MemberAccess | null>(null)
   const [memberChecked, setMemberChecked] = useState(false)
   const [memberCheckedUserId, setMemberCheckedUserId] = useState<string | null>(null)
@@ -431,7 +435,7 @@ function Messages() {
 
   async function signIn(provider: 'google' | 'facebook') {
     if (!client) return
-    setAuthBusy(true)
+    setAuthBusyMethod(provider)
     setAuthError('')
     try {
       const { error } = await client.auth.signInWithOAuth({
@@ -441,7 +445,27 @@ function Messages() {
       if (error) throw error
     } catch (error) {
       setAuthError(errorText(error))
-      setAuthBusy(false)
+      setAuthBusyMethod(null)
+    }
+  }
+
+  async function sendEmailSignInLink(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!client) return
+    setEmailSending(true)
+    setEmailSent(false)
+    setAuthError('')
+    try {
+      const { error } = await client.auth.signInWithOtp({
+        email: email.trim(),
+        options: { emailRedirectTo: `${window.location.origin}/?view=messages` },
+      })
+      if (error) throw error
+      setEmailSent(true)
+    } catch (error) {
+      setAuthError(errorText(error))
+    } finally {
+      setEmailSending(false)
     }
   }
 
@@ -770,18 +794,47 @@ function Messages() {
 
       {!client ? <section className="panel messages-access-panel">
         <h2>Messaging is not configured yet</h2>
-        <p>Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to the environment, apply the Supabase schema, and enable Google and Facebook sign-in.</p>
+        <p>Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to the environment, apply the Supabase schema, and enable Google, Facebook, and email sign-in.</p>
       </section> : !authReady ? <section className="panel messages-access-panel" role="status">
         <p>Checking sign-in…</p>
       </section> : !session ? <section className="panel messages-access-panel">
         <h2>Parent and coach messages</h2>
-        <p>Sign in with the Google or Facebook account approved for the team. Only approved parents, coaches, and players can read or send messages.</p>
-        <button className="messages-primary-button" type="button" onClick={() => void signIn('google')} disabled={authBusy}>
-          <LogIn size={16} />{authBusy ? 'Connecting…' : 'Continue with Google'}
-        </button>
-        <button className="messages-primary-button" type="button" onClick={() => void signIn('facebook')} disabled={authBusy}>
-          <Facebook size={16} />{authBusy ? 'Connecting…' : 'Continue with Facebook'}
-        </button>
+        <p>Sign in with the Google or Facebook account, or email address, approved for the team. Only approved parents, coaches, and players can read or send messages.</p>
+        <div className="messages-auth-methods">
+          <button className="messages-primary-button" type="button" onClick={() => void signIn('google')} disabled={authBusyMethod === 'google'}>
+            <LogIn size={16} />{authBusyMethod === 'google' ? 'Connecting…' : 'Continue with Google'}
+          </button>
+          <button className="messages-primary-button" type="button" onClick={() => void signIn('facebook')} disabled={authBusyMethod === 'facebook'}>
+            <Facebook size={16} />{authBusyMethod === 'facebook' ? 'Connecting…' : 'Continue with Facebook'}
+          </button>
+          <button
+            className="messages-primary-button"
+            type="button"
+            aria-expanded={emailFormOpen}
+            aria-controls="messages-email-sign-in"
+            onClick={() => setEmailFormOpen((open) => !open)}
+          >
+            <Mail size={16} />Continue with email
+          </button>
+        </div>
+        {emailFormOpen && <form id="messages-email-sign-in" className="messages-email-sign-in" onSubmit={(event) => void sendEmailSignInLink(event)}>
+          <label htmlFor="messages-sign-in-email">Email address</label>
+          <input
+            id="messages-sign-in-email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value)
+              setEmailSent(false)
+            }}
+          />
+          <button className="messages-primary-button" type="submit" disabled={emailSending || !email.trim()}>
+            <Mail size={16} />{emailSending ? 'Sending link…' : 'Send sign-in link'}
+          </button>
+          {emailSent && <p className="messages-email-sign-in-status" role="status">Check your inbox for a sign-in link.</p>}
+        </form>}
       </section> : !memberChecked ? <section className="panel messages-access-panel" role="status">
         <p>Checking your beta access…</p>
       </section> : memberError ? <section className="panel messages-access-panel">

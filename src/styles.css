@@ -397,6 +397,27 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
 }
 .messages-primary-button { background: var(--maroon); color: #fff; }
 .messages-primary-button:hover:not(:disabled) { background: var(--maroon-deep); }
+.messages-auth-methods, .messages-email-sign-in {
+  width: min(320px, 100%);
+  display: grid;
+  gap: 8px;
+}
+.messages-auth-methods .messages-primary-button, .messages-email-sign-in .messages-primary-button {
+  width: 100%;
+  min-height: 40px;
+}
+.messages-email-sign-in { margin-top: 2px; }
+.messages-email-sign-in label { color: #536368; font-size: 10px; font-weight: 700; }
+.messages-email-sign-in input {
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+}
+.messages-email-sign-in-status { margin: 0; }
 .messages-secondary-button { border-color: var(--line); background: #fff; color: #69777a; }
 .messages-secondary-button:hover { border-color: #d7bec5; color: var(--maroon); }
 .messages-primary-button:disabled, .messages-secondary-button:disabled { cursor: not-allowed; opacity: .6; }
