@@ -406,7 +406,7 @@ function Dashboard() {
         <a className="source-link" href={teamUrl} target="_blank" rel="noreferrer">Official schedule <ExternalLink size={14} /></a>
         <a className="source-link" href={practiceCalendarViewUrl} target="_blank" rel="noreferrer" aria-label="Open practice schedule calendar">Practice schedule <CalendarDays size={14} /></a>
         <a className="source-link messages-tab-link" href="/?view=messages">
-          <MessageCircle size={14} />Team messages <span className="beta-label">Under development</span>
+          <MessageCircle size={14} />Team messages <span className="beta-label">BETA</span>
         </a>
       </div>
     </header>
