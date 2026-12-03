@@ -798,7 +798,7 @@ function Messages() {
       <div className="topbar-actions">
         <a className="source-link" href="/"><ArrowLeft size={14} />Season dashboard</a>
         <a className="source-link messages-tab-link active" href="/?view=messages" aria-current="page">
-          <MessageCircle size={14} />Team messages <span className="beta-label">Under development</span>
+          <MessageCircle size={14} />Team messages <span className="beta-label">BETA</span>
         </a>
       </div>
     </header>
