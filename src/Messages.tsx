@@ -1072,8 +1072,8 @@ function Messages() {
             >
               {isListening ? <MicOff size={17} /> : <Mic size={17} />}
             </button>
-            <button className="messages-primary-button" type="submit" disabled={!draft.trim() || sending}>
-              <Send size={15} />{sending ? 'Sending…' : 'Send'}
+            <button className="messages-primary-button" type="submit" aria-label={sending ? 'Sending message' : 'Send message'} disabled={!draft.trim() || sending}>
+              <Send size={17} />
             </button>
           </form>
           {(isListening || voiceError || !SpeechRecognition) && <p
