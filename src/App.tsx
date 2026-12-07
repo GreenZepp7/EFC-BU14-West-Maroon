@@ -365,7 +365,10 @@ function Dashboard() {
   }, [events, snapshot])
 
   const completed = matches.filter((match) => match.outcome !== null)
-  const upcoming = matches.filter((match) => match.outcome === null)
+  const now = Date.now()
+  const upcoming = matches.filter((match) =>
+    match.outcome === null && (match.event?.start.getTime() ?? 0) > now,
+  )
   const stats = summarize(completed)
   let runningPoints = 0
   const resultsWithRunningPoints = completed.map((match) => {
