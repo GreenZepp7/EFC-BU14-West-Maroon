@@ -788,6 +788,41 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
 .messages-footer a:hover { text-decoration: underline; }
 
 .ai-chat { position: fixed; z-index: 20; right: 24px; bottom: 24px; }
+.ai-chat-launcher-wrap { position: relative; display: flex; justify-content: flex-end; }
+.ai-chat-launcher-tooltip {
+  position: absolute;
+  right: 68px;
+  top: 50%;
+  width: max-content;
+  max-width: min(220px, calc(100vw - 110px));
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #29373d;
+  box-shadow: 0 5px 18px rgb(41 55 61 / 18%);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(6px, -50%);
+  transition: opacity .14s ease, transform .14s ease;
+}
+.ai-chat-launcher-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -5px;
+  width: 10px;
+  height: 10px;
+  background: #29373d;
+  transform: translateY(-50%) rotate(45deg);
+}
+.ai-chat-launcher-wrap:hover .ai-chat-launcher-tooltip,
+.ai-chat-launcher-wrap:focus-within .ai-chat-launcher-tooltip {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
 .ai-chat-launcher {
   width: 58px;
   height: 58px;

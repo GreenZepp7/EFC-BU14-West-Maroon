@@ -203,15 +203,21 @@ function ChatWidget() {
       </div>}
     </section>}
 
-    <button
-      type="button"
-      className="ai-chat-launcher"
-      onClick={() => setOpen((current) => !current)}
-      aria-label={open ? 'Close AI chat' : 'Open AI chat'}
-      aria-expanded={open}
-    >
-      {open ? <X size={23} /> : <MessageCircle size={23} />}
-    </button>
+    <div className="ai-chat-launcher-wrap">
+      <span className="ai-chat-launcher-tooltip" role="tooltip">
+        {open ? 'Close AI assistant' : 'Ask Jonas, your AI assistant'}
+      </span>
+      <button
+        type="button"
+        className="ai-chat-launcher"
+        onClick={() => setOpen((current) => !current)}
+        aria-label={open ? 'Close AI assistant' : 'Open AI assistant'}
+        aria-expanded={open}
+        title={open ? 'Close AI assistant' : 'Ask Jonas, your AI assistant'}
+      >
+        {open ? <X size={23} /> : <MessageCircle size={23} />}
+      </button>
+    </div>
   </div>
 }
 
