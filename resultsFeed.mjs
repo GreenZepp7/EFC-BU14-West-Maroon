@@ -18,6 +18,7 @@ export async function getResultsPage() {
         accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.1',
         'user-agent': 'Mozilla/5.0',
       },
+      cache: 'no-store',
       redirect: 'manual',
       signal: AbortSignal.timeout(12000),
     })

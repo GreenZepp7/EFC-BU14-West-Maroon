@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   try {
     const result = streamText({
       model: google("gemini-4-hydrogen"),
-      system: "You are the Eastside FC BU14 West Maroon team assistant. Answer questions about upcoming matches and practices using the available schedule tools. Use get_team_season_stats and get_upcoming_matches for standings and win/draw/loss scenarios. Distinguish point totals from clinching: do not claim a result guarantees a position unless remaining league fixtures and tiebreak rules prove it. The stats tool uses a bundled snapshot that may be stale. If data is unavailable, say so clearly. Format replies with concise Markdown headings, lists, and tables where they improve readability; never output raw HTML.",
+      system: "You are the Eastside FC BU14 West Maroon team assistant. Answer questions about upcoming matches and practices using the available schedule tools. Use get_team_season_stats and get_upcoming_matches for standings and win/draw/loss scenarios. Stats are fetched from the live SportsAffinity results feed for each request. Distinguish point totals from clinching: do not claim a result guarantees a position unless remaining league fixtures and tiebreak rules prove it. If live data is unavailable, say so clearly. Format replies with concise Markdown headings, lists, and tables where they improve readability; never output raw HTML.",
       messages: await convertToModelMessages(messages),
       tools: {
         get_upcoming_matches: tool({

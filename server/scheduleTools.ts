@@ -1,8 +1,10 @@
 import ICAL from "ical.js";
+import { parseHTML } from "linkedom";
 import { getCalendar } from "../calendarFeed.mjs";
 import { getPracticeCalendar } from "../practiceCalendarFeed.mjs";
-import { seasonSnapshot } from "../src/seasonSnapshot.ts";
+import { parseResultsHtml } from "../src/results.ts";
 import { isTeamName, TEAM_NAME } from "../src/team.ts";
+import { getResultsPage } from "../resultsFeed.mjs";
 
 type ScheduleEvent = {
   id: string;
@@ -65,8 +67,10 @@ export async function getUpcomingPractices(limit: number) {
 }
 
 export async function getTeamSeasonStats() {
-  const teamStanding = seasonSnapshot.standings.find((standing) => isTeamName(standing.team));
-  if (!teamStanding) throw new Error(`The season snapshot does not contain ${TEAM_NAME}.`);
+  const resultsPage = await getResultsPage();
+  const snapshot = parseResultsHtml(resultsPage, (html) => parseHTML(html).document);
+  const teamStanding = snapshot.standings.find((standing) => isTeamName(standing.team));
+  if (!teamStanding) throw new Error(`The live standings do not contain ${TEAM_NAME}.`);
 
   const scheduledMatches = await fetchEastsideSchedule(20, "matches");
   const eventsByGameId = new Map(
@@ -75,8 +79,8 @@ export async function getTeamSeasonStats() {
       return gameId ? [[gameId, event] as const] : [];
     }),
   );
-  const standingsByTeam = new Map(seasonSnapshot.standings.map((standing) => [standing.team, standing]));
-  const remainingFixtures = seasonSnapshot.games
+  const standingsByTeam = new Map(snapshot.standings.map((standing) => [standing.team, standing]));
+  const remainingFixtures = snapshot.games
     .filter((game) => game.homeScore === null || game.awayScore === null)
     .map((game) => {
       const event = eventsByGameId.get(game.gameId);
@@ -101,7 +105,7 @@ export async function getTeamSeasonStats() {
 
   const nextGame = remainingFixtures.find((fixture) => fixture.start) ?? null;
   const playedPoints = teamStanding.pointsByRound.filter((points) => points !== null);
-  const completedGames = seasonSnapshot.games.filter(
+  const completedGames = snapshot.games.filter(
     (game) => game.homeScore !== null && game.awayScore !== null,
   );
   const teamResults = completedGames.flatMap((game) => {
@@ -117,7 +121,7 @@ export async function getTeamSeasonStats() {
   });
 
   return {
-    source: "Bundled season snapshot; dashboard-only uploaded results are not shared with this MCP server.",
+    source: "Live SportsAffinity results and standings fetched for this request.",
     team: {
       name: TEAM_NAME,
       rank: teamStanding.rank,
@@ -133,7 +137,7 @@ export async function getTeamSeasonStats() {
       },
       results: teamResults,
     },
-    standings: seasonSnapshot.standings.map((standing) => ({
+    standings: snapshot.standings.map((standing) => ({
       rank: standing.rank,
       team: standing.team,
       points: standing.points,

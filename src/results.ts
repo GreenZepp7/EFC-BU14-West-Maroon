@@ -1,4 +1,4 @@
-import { isTeamName, TEAM_NAME } from './team'
+import { isTeamName, TEAM_NAME } from './team.ts'
 
 export type Standing = {
   rank: number
@@ -30,7 +30,9 @@ export type ResultsSnapshot = {
 }
 
 function rowCells(row: HTMLTableRowElement) {
-  return Array.from(row.cells, (cell) => (cell.textContent ?? '').replace(/\s+/g, ' ').trim())
+  return Array.from(row.children)
+    .filter((cell) => cell.tagName === 'TH' || cell.tagName === 'TD')
+    .map((cell) => (cell.textContent ?? '').replace(/\s+/g, ' ').trim())
 }
 
 function tableRows(table: HTMLTableElement) {
@@ -42,8 +44,11 @@ function numberAt(cells: string[], index: number): number | null {
   return value && /^-?\d+$/.test(value) ? Number(value) : null
 }
 
-export function parseResultsHtml(source: string): ResultsSnapshot {
-  const document = new DOMParser().parseFromString(source, 'text/html')
+export function parseResultsHtml(
+  source: string,
+  parseDocument = (html: string) => new DOMParser().parseFromString(html, 'text/html'),
+): ResultsSnapshot {
+  const document = parseDocument(source)
   const tables = Array.from(document.querySelectorAll('table'))
   const standingsTable = tables.find((table) =>
     tableRows(table).some((row) => rowCells(row).some((cell) => /^total\s*points$/i.test(cell))) &&

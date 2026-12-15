@@ -41,7 +41,7 @@ const handler = createMcpHandler((server) => {
     "get_team_season_stats",
     {
       title: "Get Team Season Stats",
-      description: "Return league standings, Eastside results, upcoming fixtures, and the next match's win/draw/loss point scenarios. Use this for standings or match-outcome questions; the stats come from the bundled season snapshot.",
+      description: "Return live league standings, Eastside results, upcoming fixtures, and the next match's win/draw/loss point scenarios. Use this for standings or match-outcome questions; the results are fetched from SportsAffinity for each request.",
       inputSchema: z.object({}),
     },
     async () => {

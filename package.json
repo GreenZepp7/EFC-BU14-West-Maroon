@@ -19,6 +19,7 @@
     "ai": "^7.0.177",
     "dotenv": "^16.4.7",
     "ical.js": "^2.2.1",
+    "linkedom": "^0.18.15",
     "lucide-react": "^0.468.0",
     "mcp-handler": "^2.4.0",
     "react": "^19.0.0",
