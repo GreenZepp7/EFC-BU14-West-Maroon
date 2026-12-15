@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { POST as handleChat } from './api/chat.ts'
 import { GET as handleMcpGet, POST as handleMcpPost } from './api/mcp.ts'
 import { GET as handleAdminMembersGet, POST as handleAdminMembersPost } from './api/admin-members.ts'
+import { GET as handleAdminTelemetryGet } from './api/admin-telemetry.ts'
 import { POST as handleMessagePush } from './api/message-push.ts'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
@@ -102,6 +103,7 @@ const server = createServer(async (request, response) => {
     '/api/chat': { POST: handleChat },
     '/api/mcp': { GET: handleMcpGet, POST: handleMcpPost },
     '/api/admin-members': { GET: handleAdminMembersGet, POST: handleAdminMembersPost },
+    '/api/admin-telemetry': { GET: handleAdminTelemetryGet },
     '/api/message-push': { POST: handleMessagePush },
   }
   const apiHandler = apiHandlers[requestUrl.pathname]?.[request.method]

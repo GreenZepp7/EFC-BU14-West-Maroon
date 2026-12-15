@@ -112,11 +112,33 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_assistant_users: {
+        Row: {
+          client_id: string
+          first_seen_at: string
+          last_seen_at: string
+          request_count: number
+        }
+        Insert: {
+          client_id: string
+          first_seen_at?: string
+          last_seen_at?: string
+          request_count?: number
+        }
+        Update: {
+          client_id?: string
+          first_seen_at?: string
+          last_seen_at?: string
+          request_count?: number
+        }
+        Relationships: []
+      }
     }
     Views: { [_ in never]: never }
     Functions: {
       is_beta_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_beta_coach: { Args: Record<PropertyKey, never>; Returns: boolean }
+      record_ai_assistant_user: { Args: { p_client_id: string }; Returns: undefined }
     }
     Enums: {
       beta_role: 'parent' | 'coach' | 'player'

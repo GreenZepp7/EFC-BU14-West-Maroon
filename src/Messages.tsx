@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react'
-import { ArrowLeft, Check, Facebook, LogIn, LogOut, Mail, MessageCircle, Mic, MicOff, MoreHorizontal, Pencil, Send, ShieldCheck, SmilePlus, Trash2, X } from 'lucide-react'
+import { ArrowLeft, BarChart3, Check, Facebook, LogIn, LogOut, Mail, MessageCircle, Mic, MicOff, MoreHorizontal, Pencil, Send, ShieldCheck, SmilePlus, Trash2, X } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 import MessagesLoading from './MessagesLoading'
 import { supabase } from './supabase'
+import { formatTelemetryTimestamp, type AiTelemetrySummary } from './telemetryTypes'
 
 type Member = Database['public']['Tables']['beta_members']['Row']
 type MemberAccess = Pick<Member, 'user_id' | 'display_name' | 'role' | 'active' | 'created_at'>
@@ -174,6 +175,7 @@ function Messages() {
   const [rosterCheckedUserId, setRosterCheckedUserId] = useState<string | null>(null)
   const [rosterError, setRosterError] = useState('')
   const [rosterActionId, setRosterActionId] = useState<string | null>(null)
+  const [aiTelemetry, setAiTelemetry] = useState<AiTelemetrySummary | null>(null)
   const [messages, setMessages] = useState<MessageView[]>([])
   const [messagesLoading, setMessagesLoading] = useState(false)
   const [messagesLoadedUserId, setMessagesLoadedUserId] = useState<string | null>(null)
@@ -360,12 +362,18 @@ function Messages() {
     if (response.status === 403) {
       setRosterAdmin(false)
       setShowRoster(false)
+      setAiTelemetry(null)
       return
     }
-    const result = await response.json() as { error?: string; members?: Member[] }
+    const result = await response.json() as {
+      error?: string
+      members?: Member[]
+      aiTelemetry?: AiTelemetrySummary | null
+    }
     if (!response.ok) throw new Error(result.error ?? 'Could not load the admin panel.')
     setRosterAdmin(true)
     setRoster(result.members ?? [])
+    setAiTelemetry(result.aiTelemetry ?? null)
   }, [])
 
   useEffect(() => {
@@ -373,6 +381,7 @@ function Messages() {
       setRosterAdmin(false)
       setShowRoster(false)
       setRoster([])
+      setAiTelemetry(null)
       setRosterCheckedUserId(null)
       setRosterError('')
       return
@@ -818,6 +827,42 @@ function Messages() {
           {showRoster ? 'Hide admin panel' : 'Manage parent and coach access'}
         </button>
         {showRoster && <div className="messages-admin-panel">
+          <div className="admin-telemetry-summary">
+            <div className="admin-telemetry-header">
+              <div>
+                <h2>AI assistant telemetry</h2>
+                <p>Distinct anonymous browser IDs using Jonas. No questions or responses are stored.</p>
+              </div>
+              <a className="messages-secondary-button" href="/?view=telemetry">
+                <BarChart3 size={14} />Open telemetry page
+              </a>
+            </div>
+            {aiTelemetry === null ? (
+              <p>Telemetry summary unavailable.</p>
+            ) : !aiTelemetry.tableReady ? (
+              <p>Run <code>supabase/enable-ai-telemetry.sql</code> in the Supabase SQL Editor to enable AI assistant telemetry.</p>
+            ) : (
+              <div className="admin-telemetry-stats">
+                <div className="admin-telemetry-stat">
+                  <span>DISTINCT USERS</span>
+                  <strong>{aiTelemetry.distinctUsers}</strong>
+                </div>
+                <div className="admin-telemetry-stat">
+                  <span>ACTIVE (7D)</span>
+                  <strong>{aiTelemetry.activeLast7Days}</strong>
+                </div>
+                <div className="admin-telemetry-stat">
+                  <span>TOTAL REQUESTS</span>
+                  <strong>{aiTelemetry.totalRequests}</strong>
+                </div>
+                <div className="admin-telemetry-stat">
+                  <span>LAST USED</span>
+                  <strong>{formatTelemetryTimestamp(aiTelemetry.lastUsedAt)}</strong>
+                </div>
+              </div>
+            )}
+          </div>
+
           <h2>Messaging access</h2>
           <p>Approve a signed-in user as a parent, coach, or player, or change/revoke their access.</p>
           {rosterError && <p className="messages-inline-error" role="alert">{rosterError}</p>}

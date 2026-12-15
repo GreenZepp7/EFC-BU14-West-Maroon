@@ -22,6 +22,7 @@ const teamUrl = 'https://wys.sportsaffinity.com/tour/public/info/schedule_result
 const practiceCalendarViewUrl = '/?view=practice'
 const timezone = 'America/Los_Angeles'
 const Messages = lazy(() => import('./Messages'))
+const Telemetry = lazy(() => import('./Telemetry'))
 const ChatWidget = lazy(() => import('./ChatWidget'))
 
 function officialTeamUrl(team: string, group: string) {
@@ -578,7 +579,9 @@ function App() {
     return <>
       {view === 'practice' ? <PracticeCalendar /> : view === 'messages'
         ? <Suspense fallback={<MessagesLoading />}><Messages /></Suspense>
-        : <Dashboard />}
+        : view === 'telemetry'
+          ? <Suspense fallback={<LoadingScreen label="Loading telemetry" />}><Telemetry /></Suspense>
+          : <Dashboard />}
       <Suspense fallback={null}><ChatWidget /></Suspense>
       <Analytics />
     </>

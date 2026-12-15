@@ -35,3 +35,11 @@ Push notifications use the installed web app, not a separate native app. Approve
 5. Add these variables to the local `.env` and production hosting environment. Only `VITE_VAPID_PUBLIC_KEY` is client-visible; keep the VAPID private key and webhook secret server-only.
 
 The database webhook sends notifications after messages are inserted, so delivery does not depend on the sender keeping the page open. Local push subscription setup works on `localhost`, but a cloud Supabase webhook cannot reach a local server; end-to-end delivery requires the deployed HTTPS endpoint or a secure public tunnel.
+
+### AI assistant distinct-user telemetry
+
+The AI chat widget sends an anonymous browser-persisted UUID (`x-ai-client-id`, stored in `localStorage`) to `/api/chat` without logging any questions or responses.
+
+1. For an existing Supabase project, run [`supabase/enable-ai-telemetry.sql`](supabase/enable-ai-telemetry.sql) once. A new project gets the table and function from `schema.sql`.
+2. Ensure `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `MESSAGES_ADMIN_EMAILS` are configured on the server.
+3. Administrators can view the summary in the **Team messages** admin panel or open `/?view=telemetry` directly (or query `select count(*) as distinct_users from public.ai_assistant_users;` in the Supabase SQL Editor).

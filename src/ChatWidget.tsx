@@ -32,6 +32,50 @@ type WindowWithSpeechRecognition = Window & {
   webkitSpeechRecognition?: SpeechRecognitionConstructor
 }
 
+const AI_CLIENT_ID_STORAGE_KEY = 'efc-ai-client-id'
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+let memoryAiClientId: string | null = null
+
+function createRandomUuid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+
+  const bytes = new Uint8Array(16)
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes)
+  } else {
+    for (let index = 0; index < bytes.length; index += 1) {
+      bytes[index] = Math.floor(Math.random() * 256)
+    }
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
+function getOrCreateAiClientId() {
+  if (typeof window === 'undefined') return ''
+
+  try {
+    const stored = window.localStorage.getItem(AI_CLIENT_ID_STORAGE_KEY)
+    if (stored && UUID_PATTERN.test(stored)) return stored
+  } catch {
+    // Ignore storage access failures and fall back to an in-memory ID for this session.
+  }
+
+  if (!memoryAiClientId) memoryAiClientId = createRandomUuid()
+
+  try {
+    window.localStorage.setItem(AI_CLIENT_ID_STORAGE_KEY, memoryAiClientId)
+  } catch {
+    // Ignore storage write failures.
+  }
+
+  return memoryAiClientId
+}
+
 function getSpeechRecognitionConstructor() {
   if (typeof window === 'undefined') return undefined
   const speechWindow = window as WindowWithSpeechRecognition
@@ -46,7 +90,16 @@ function ChatWidget() {
   const messagesRef = useRef<HTMLDivElement>(null)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   const recognitionBaseDraftRef = useRef('')
-  const transport = useMemo(() => new DefaultChatTransport({ api: '/api/chat' }), [])
+  const transport = useMemo(
+    () => new DefaultChatTransport({
+      api: '/api/chat',
+      headers: (): Record<string, string> => {
+        const clientId = getOrCreateAiClientId()
+        return clientId ? { 'x-ai-client-id': clientId } : {}
+      },
+    }),
+    [],
+  )
   const { messages, sendMessage, status, error, clearError, stop } = useChat({ transport })
   const busy = status === 'submitted' || status === 'streaming'
   const SpeechRecognition = getSpeechRecognitionConstructor()

@@ -4,7 +4,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/chat.ts": {
-      "includeFiles": "{server/scheduleTools.ts,src/results.ts,src/team.ts,calendarFeed.mjs,practiceCalendarFeed.mjs,resultsFeed.mjs}"
+      "includeFiles": "{server/aiTelemetry.ts,server/scheduleTools.ts,src/database.types.ts,src/results.ts,src/team.ts,calendarFeed.mjs,practiceCalendarFeed.mjs,resultsFeed.mjs}"
     },
     "api/mcp.ts": {
       "includeFiles": "{server/scheduleTools.ts,src/results.ts,src/team.ts,calendarFeed.mjs,practiceCalendarFeed.mjs,resultsFeed.mjs}"

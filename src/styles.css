@@ -394,6 +394,7 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   cursor: pointer;
   font-size: 10px;
   font-weight: 700;
+  text-decoration: none;
 }
 .messages-primary-button { background: var(--maroon); color: #fff; }
 .messages-primary-button:hover:not(:disabled) { background: var(--maroon-deep); }
@@ -905,6 +906,52 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
 .ai-chat-send:disabled { cursor: not-allowed; opacity: .45; }
 @keyframes ai-chat-spin { to { transform: rotate(360deg); } }
 
+.admin-telemetry-summary {
+  width: 100%;
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #f8f9f7;
+}
+.admin-telemetry-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.admin-telemetry-header h2 { margin-bottom: 3px; }
+.admin-telemetry-header p { margin: 0; }
+.admin-telemetry-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.admin-telemetry-stat {
+  padding: 10px 12px;
+  display: grid;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+}
+.admin-telemetry-stat span { color: #849194; font-size: 8px; font-weight: 700; letter-spacing: .7px; }
+.admin-telemetry-stat strong { color: #29373d; font: 700 16px/1.2 'Manrope', sans-serif; }
+
+.telemetry-toolbar {
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.telemetry-toolbar .messages-inline-error { margin-right: auto; }
+.telemetry-spin { animation: ai-chat-spin .9s linear infinite; }
+.telemetry-clients-panel { margin-top: 17px; }
+.telemetry-table code { color: var(--maroon); font-size: 10px; }
+
 @media (max-width: 640px) {
   .messages-tab-link { font-size: 0; }
   .messages-tab-link .beta-label { font-size: 7px; }
@@ -914,6 +961,8 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   .messages-panel-heading { padding: 14px 12px; }
   .messages-admin-member { align-items: flex-start; flex-wrap: wrap; }
   .messages-admin-member > div { width: 100%; }
+  .admin-telemetry-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .telemetry-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .messages-safety-note { padding: 9px 12px; }
   .messages-push-controls { padding: 10px 12px; }
   .messages-list { min-height: 260px; padding: 12px; }

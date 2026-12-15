@@ -84,6 +84,13 @@ create table public.beta_push_subscriptions (
   primary key (user_id, endpoint)
 );
 
+create table public.ai_assistant_users (
+  client_id uuid primary key,
+  first_seen_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now(),
+  request_count integer not null default 1 check (request_count >= 1)
+);
+
 create or replace function public.is_beta_member()
 returns boolean
 language sql
@@ -117,10 +124,28 @@ revoke all on function public.is_beta_coach() from public, anon;
 grant execute on function public.is_beta_member() to authenticated;
 grant execute on function public.is_beta_coach() to authenticated;
 
+create or replace function public.record_ai_assistant_user(p_client_id uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into public.ai_assistant_users (client_id)
+  values (p_client_id)
+  on conflict (client_id) do update
+  set
+    last_seen_at = now(),
+    request_count = public.ai_assistant_users.request_count + 1;
+$$;
+
+revoke all on function public.record_ai_assistant_user(uuid) from public, anon, authenticated;
+grant execute on function public.record_ai_assistant_user(uuid) to service_role;
+
 alter table public.beta_members enable row level security;
 alter table public.beta_messages enable row level security;
 alter table public.beta_message_likes enable row level security;
 alter table public.beta_push_subscriptions enable row level security;
+alter table public.ai_assistant_users enable row level security;
 
 create policy "Approved members can view member names"
   on public.beta_members for select to authenticated

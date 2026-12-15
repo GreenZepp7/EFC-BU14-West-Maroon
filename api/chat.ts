@@ -1,6 +1,7 @@
 import { google } from "@ai-sdk/google";
 import { convertToModelMessages, stepCountIs, streamText, tool, validateUIMessages } from "ai";
 import { z } from "zod";
+import { recordAiAssistantUser } from "../server/aiTelemetry.ts";
 import { getTeamSeasonStats, getUpcomingMatches, getUpcomingPractices } from "../server/scheduleTools.ts";
 
 const requestSchema = z.object({
@@ -34,6 +35,8 @@ export async function POST(request: Request) {
   } catch {
     return jsonResponse(400, "The request contains invalid chat messages.");
   }
+
+  await recordAiAssistantUser(request.headers.get("x-ai-client-id"));
 
   try {
     const result = streamText({
