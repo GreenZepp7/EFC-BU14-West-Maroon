@@ -4,10 +4,10 @@
   "outputDirectory": "dist",
   "functions": {
     "api/chat.ts": {
-      "includeFiles": "{server/scheduleTools.ts,src/seasonSnapshot.ts,src/team.ts,calendarFeed.mjs,practiceCalendarFeed.mjs}"
+      "includeFiles": "{server/scheduleTools.ts,src/results.ts,src/team.ts,calendarFeed.mjs,practiceCalendarFeed.mjs,resultsFeed.mjs}"
     },
     "api/mcp.ts": {
-      "includeFiles": "{server/scheduleTools.ts,src/seasonSnapshot.ts,src/team.ts,calendarFeed.mjs,practiceCalendarFeed.mjs}"
+      "includeFiles": "{server/scheduleTools.ts,src/results.ts,src/team.ts,calendarFeed.mjs,practiceCalendarFeed.mjs,resultsFeed.mjs}"
     },
     "api/results.ts": {
       "includeFiles": "{resultsFeed.mjs}"
