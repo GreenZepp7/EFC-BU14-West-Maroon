@@ -27,3 +27,25 @@ export function formatTelemetryTimestamp(value: string | null) {
     minute: '2-digit',
   })
 }
+
+export async function readJsonResponse<T extends { error?: string }>(
+  response: Response,
+  fallbackError: string,
+): Promise<T> {
+  const rawText = await response.text()
+  let parsed: T | null = null
+  if (rawText) {
+    try {
+      parsed = JSON.parse(rawText) as T
+    } catch {
+      parsed = null
+    }
+  }
+  if (!response.ok) {
+    throw new Error(parsed?.error || `${fallbackError} (${response.status})`)
+  }
+  if (!parsed) {
+    throw new Error(fallbackError)
+  }
+  return parsed
+}

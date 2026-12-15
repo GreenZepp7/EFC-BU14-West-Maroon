@@ -3,6 +3,12 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
+    "api/admin-members.ts": {
+      "includeFiles": "{server/adminAuth.ts,server/aiTelemetry.ts,src/database.types.ts}"
+    },
+    "api/admin-telemetry.ts": {
+      "includeFiles": "{server/adminAuth.ts,server/aiTelemetry.ts,src/database.types.ts}"
+    },
     "api/chat.ts": {
       "includeFiles": "{server/aiTelemetry.ts,server/scheduleTools.ts,src/database.types.ts,src/results.ts,src/team.ts,calendarFeed.mjs,practiceCalendarFeed.mjs,resultsFeed.mjs}"
     },

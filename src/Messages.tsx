@@ -5,7 +5,7 @@ import type { Session } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 import MessagesLoading from './MessagesLoading'
 import { supabase } from './supabase'
-import { formatTelemetryTimestamp, type AiTelemetrySummary } from './telemetryTypes'
+import { formatTelemetryTimestamp, readJsonResponse, type AiTelemetrySummary } from './telemetryTypes'
 
 type Member = Database['public']['Tables']['beta_members']['Row']
 type MemberAccess = Pick<Member, 'user_id' | 'display_name' | 'role' | 'active' | 'created_at'>
@@ -365,12 +365,11 @@ function Messages() {
       setAiTelemetry(null)
       return
     }
-    const result = await response.json() as {
+    const result = await readJsonResponse<{
       error?: string
       members?: Member[]
       aiTelemetry?: AiTelemetrySummary | null
-    }
-    if (!response.ok) throw new Error(result.error ?? 'Could not load the admin panel.')
+    }>(response, 'Could not load the admin panel.')
     setRosterAdmin(true)
     setRoster(result.members ?? [])
     setAiTelemetry(result.aiTelemetry ?? null)
@@ -662,8 +661,11 @@ function Messages() {
         },
         body: JSON.stringify({ user_id: userId, role, active }),
       })
-      const result = await response.json() as { error?: string; member?: Member }
-      if (!response.ok || !result.member) throw new Error(result.error ?? 'Could not update messaging access.')
+      const result = await readJsonResponse<{ error?: string; member?: Member }>(
+        response,
+        'Could not update messaging access.',
+      )
+      if (!result.member) throw new Error('Could not update messaging access.')
       setRoster((current) => current.map((item) => item.user_id === userId ? result.member! : item))
       if (userId === session.user.id) {
         setMember(result.member)

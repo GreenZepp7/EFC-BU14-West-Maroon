@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, BarChart3, MessageCircle, RefreshCw } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
-import { formatTelemetryTimestamp, type AiTelemetrySummary } from './telemetryTypes'
+import { formatTelemetryTimestamp, readJsonResponse, type AiTelemetrySummary } from './telemetryTypes'
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Could not load AI assistant telemetry.'
@@ -51,8 +51,10 @@ function Telemetry() {
         setTelemetry(null)
         return
       }
-      const result = await response.json() as { error?: string; aiTelemetry?: AiTelemetrySummary }
-      if (!response.ok) throw new Error(result.error ?? 'Could not load AI assistant telemetry.')
+      const result = await readJsonResponse<{ error?: string; aiTelemetry?: AiTelemetrySummary }>(
+        response,
+        'Could not load AI assistant telemetry.',
+      )
       setTelemetry(result.aiTelemetry ?? null)
     } catch (loadError: unknown) {
       setError(errorMessage(loadError))
