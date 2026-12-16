@@ -24,6 +24,12 @@ The **Team messages · Under development** tab uses Supabase Auth, Postgres, and
 
 Messages are shared only with approved beta members. Do not use the beta for sensitive information or emergencies.
 
+### Tactical soccer game
+
+Approved app members can create or join one five-player game team using its invite code. Captains can post open challenges to other approved teams. Matches use a 7-by-13 pitch, alternate one player action per turn, and finish when a team scores three goals. Players can move, pass, tackle, shoot, or hold position.
+
+For an existing Supabase project, run [`supabase/tactical-game.sql`](supabase/tactical-game.sql) in the SQL Editor. A new project gets these tables from `schema.sql`. Open `/?view=game` from the season tracker to play.
+
 ### Push notifications
 
 Push notifications use the installed web app, not a separate native app. Approved members can enable or disable generic notifications from the Team messages page. Notifications never include message text. Android requires a supported browser; iPhone and iPad require iOS 16.4 or newer and the site added to the Home Screen.

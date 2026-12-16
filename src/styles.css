@@ -386,6 +386,167 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
 .admin-section > p { color: #6d7a7e; font-size: 11px; line-height: 1.6; }
 .admin-section code { color: var(--maroon); }
 .telemetry-clients-panel h3 { color: #29373d; font: 700 14px/1.2 'Manrope', sans-serif; }
+.game-team-panel, .game-challenges-panel, .game-match-panel, .game-finished-panel, .game-empty-panel { margin-top: 17px; }
+.game-team-panel h2, .game-match-panel h2 { margin-top: 5px; color: #29373d; font: 700 19px/1.2 'Manrope', sans-serif; }
+.game-team-panel .section-heading > svg, .game-challenges-panel .section-heading > svg { color: var(--maroon); }
+.game-team-code {
+  margin: 14px 0 5px;
+  padding: 13px 15px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #f8f9f7;
+}
+.game-team-code > span { color: #849194; font-size: 8px; font-weight: 700; letter-spacing: .8px; }
+.game-team-code code { color: var(--maroon); font: 700 15px 'Manrope', sans-serif; letter-spacing: 1.6px; }
+.game-team-code small { margin-left: auto; color: #849194; font-size: 9px; }
+.game-roster { display: grid; }
+.game-roster-row {
+  min-height: 44px;
+  padding: 6px 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.game-player-number {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #f4e9dc;
+  color: var(--maroon);
+  font-size: 10px;
+  font-weight: 700;
+}
+.game-roster-row strong { margin-right: auto; color: #29373d; font-size: 11px; }
+.game-roster-row > span:last-of-type { color: #849194; font-size: 9px; }
+.game-roster-row > small { color: var(--gold); font-size: 7px; font-weight: 700; letter-spacing: .6px; }
+.game-team-actions { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+.game-team-forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.game-form { display: grid; align-content: start; gap: 9px; }
+.game-form label { color: #536368; font-size: 10px; font-weight: 700; }
+.game-form input {
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+}
+.game-form input:focus { outline: 2px solid rgb(117 47 64 / 20%); border-color: var(--maroon); }
+.game-form button { justify-self: start; }
+.game-challenge-row, .game-finished-row {
+  min-height: 58px;
+  padding: 9px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+}
+.game-challenge-row > div { margin-right: auto; display: grid; gap: 4px; }
+.game-challenge-row strong, .game-finished-row strong { color: #29373d; font-size: 11px; }
+.game-challenge-row span, .game-finished-row > span { color: #849194; font-size: 9px; }
+.game-note { margin-top: 9px; color: #849194; font-size: 9px; }
+.game-page-error { margin: 0 0 14px; }
+.game-match-panel .section-heading { align-items: center; }
+.game-match-panel h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.game-score { color: var(--maroon); font-size: 22px; }
+.game-live-indicator { color: var(--teal); animation: ai-chat-spin 3s linear infinite; }
+.game-match-layout { display: grid; grid-template-columns: minmax(0, 1fr) 210px; align-items: start; gap: 20px; }
+.tactical-pitch {
+  width: min(100%, 385px);
+  aspect-ratio: 7 / 13;
+  padding: 5px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(13, minmax(0, 1fr));
+  gap: 2px;
+  overflow: hidden;
+  border: 2px solid #d5e0cb;
+  border-radius: 5px;
+  background: #286d50;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 15%);
+}
+.game-pitch-cell {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 13%);
+  border-radius: 2px;
+  background: rgb(255 255 255 / 4%);
+  cursor: default;
+}
+.game-pitch-cell.game-pitch-midline { border-bottom-color: rgb(255 255 255 / 48%); }
+.game-pitch-cell.can-move { background: rgb(255 255 255 / 15%); cursor: pointer; }
+.game-pitch-cell.can-move:hover { background: rgb(255 255 255 / 29%); }
+.game-pitch-cell:disabled { opacity: 1; }
+.game-player-token {
+  position: relative;
+  width: min(80%, 29px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  font-size: clamp(7px, 1.6vw, 10px);
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 28%);
+}
+.game-token-home { background: var(--maroon); }
+.game-token-away { background: #2975a2; }
+.game-player-token.is-you { outline: 2px solid #f1c15f; outline-offset: 2px; }
+.game-player-token.has-ball::after {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid #286d50;
+  border-radius: 50%;
+  background: #fff;
+  content: '';
+}
+.game-turn-panel { display: grid; align-content: start; justify-items: start; gap: 10px; }
+.game-turn-status { width: 100%; padding: 12px; display: grid; gap: 5px; border: 1px solid var(--line); border-radius: 4px; background: #f8f9f7; }
+.game-turn-status > span, .game-action-group > span { color: #849194; font-size: 8px; font-weight: 700; letter-spacing: .8px; }
+.game-turn-status strong { color: var(--maroon); font: 700 15px 'Manrope', sans-serif; }
+.game-instruction { color: #6d7a7e; font-size: 10px; line-height: 1.5; }
+.game-action-group { width: 100%; display: grid; justify-items: start; gap: 6px; }
+.game-action-group small { color: #849194; font-size: 9px; }
+.game-hold-button {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #718084;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 700;
+  text-align: left;
+}
+.game-hold-button:hover:not(:disabled) { color: var(--maroon); }
+.game-hold-button:disabled { cursor: not-allowed; opacity: .6; }
+.game-legend { width: 100%; margin-top: 4px; display: grid; gap: 7px; }
+.game-legend span { display: flex; align-items: center; gap: 7px; color: #718084; font-size: 9px; }
+.game-legend i { width: 9px; height: 9px; border-radius: 50%; }
+.game-legend-home { background: var(--maroon); }
+.game-legend-away { background: #2975a2; }
+.game-legend-ball { border: 1px solid #789080; background: #fff; }
+.game-finished-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.game-finished-row b { color: var(--maroon); font: 700 17px 'Manrope', sans-serif; }
+.game-finished-row > span { grid-column: 1 / -1; }
+.game-empty-panel { display: flex; align-items: center; gap: 10px; color: #6d7a7e; }
+.game-empty-panel svg { flex: 0 0 auto; color: var(--teal); }
+.game-empty-panel p { font-size: 10px; }
 .messages-primary-button, .messages-secondary-button {
   min-height: 36px;
   padding: 0 12px;
@@ -926,6 +1087,12 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   .messages-tab-link { font-size: 0; }
   .messages-tab-link .beta-label { font-size: 7px; }
   .messages-page { width: calc(100% - 24px); padding: 23px 0 28px; }
+  .game-team-forms { grid-template-columns: 1fr; gap: 17px; }
+  .game-match-layout { grid-template-columns: 1fr; }
+  .tactical-pitch { width: min(100%, 350px); margin: 0 auto; }
+  .game-turn-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .game-turn-status, .game-instruction, .game-legend { grid-column: 1 / -1; }
+  .game-challenge-row { align-items: flex-start; }
   .messages-title h1 { font-size: 34px; letter-spacing: -1.4px; }
   .messages-title p { font-size: 10px; }
   .messages-panel-heading { padding: 14px 12px; }

@@ -1,3 +1,11 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
 export type Database = {
   public: {
     Tables: {
@@ -145,6 +153,93 @@ export type Database = {
         Update: {
           visit_date?: string
           visitor_id?: string
+        }
+        Relationships: []
+      }
+      game_teams: {
+        Row: {
+          id: string
+          name: string
+          invite_code: string
+          captain_id: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          invite_code: string
+          captain_id: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          invite_code?: string
+          captain_id?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      game_team_members: {
+        Row: {
+          team_id: string
+          user_id: string
+          slot: number
+          joined_at: string
+        }
+        Insert: {
+          team_id: string
+          user_id: string
+          slot: number
+          joined_at?: string
+        }
+        Update: {
+          team_id?: string
+          user_id?: string
+          slot?: number
+          joined_at?: string
+        }
+        Relationships: []
+      }
+      game_matches: {
+        Row: {
+          id: string
+          team_a: string
+          team_b: string | null
+          status: 'open' | 'active' | 'finished'
+          turn_index: number
+          score_a: number
+          score_b: number
+          state: Json | null
+          last_event: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          team_a: string
+          team_b?: string | null
+          status: 'open' | 'active' | 'finished'
+          turn_index?: number
+          score_a?: number
+          score_b?: number
+          state?: Json | null
+          last_event?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          team_a?: string
+          team_b?: string | null
+          status?: 'open' | 'active' | 'finished'
+          turn_index?: number
+          score_a?: number
+          score_b?: number
+          state?: Json | null
+          last_event?: string
+          created_at?: string
+          updated_at?: string
         }
         Relationships: []
       }

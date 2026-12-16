@@ -4,6 +4,7 @@ import {
   CalendarDays,
   Clock3,
   ExternalLink,
+  Gamepad2,
   MapPin,
   MessageCircle,
   Trophy,
@@ -24,6 +25,7 @@ const teamUrl = 'https://wys.sportsaffinity.com/tour/public/info/schedule_result
 const practiceCalendarViewUrl = '/?view=practice'
 const timezone = 'America/Los_Angeles'
 const Messages = lazy(() => import('./Messages'))
+const Game = lazy(() => import('./Game'))
 const Admin = lazy(() => import('./Admin'))
 const ChatWidget = lazy(() => import('./ChatWidget'))
 
@@ -414,6 +416,9 @@ function Dashboard() {
         <a className="source-link messages-tab-link" href="/?view=messages">
           <MessageCircle size={14} />Team messages <span className="beta-label">BETA</span>
         </a>
+        <a className="source-link game-tab-link" href="/?view=game" aria-label="Open tactical soccer game">
+          <Gamepad2 size={14} />Tactical game
+        </a>
         <AdminSettingsLink />
       </div>
     </header>
@@ -581,7 +586,7 @@ function App() {
   const view = new URLSearchParams(window.location.search).get('view')
 
   useEffect(() => {
-    if (view === 'practice' || view === 'messages' || view === 'admin' || view === 'telemetry') return
+    if (view === 'practice' || view === 'messages' || view === 'admin' || view === 'telemetry' || view === 'game') return
     void recordDashboardVisit().catch((error: unknown) => {
       console.warn('Could not record season dashboard visit:', error)
     })
@@ -590,9 +595,11 @@ function App() {
   return <>
     {view === 'practice' ? <PracticeCalendar /> : view === 'messages'
       ? <Suspense fallback={<MessagesLoading />}><Messages /></Suspense>
-      : view === 'admin' || view === 'telemetry'
-        ? <Suspense fallback={<LoadingScreen label="Loading admin settings" />}><Admin /></Suspense>
-        : <Dashboard />}
+      : view === 'game'
+        ? <Suspense fallback={<LoadingScreen label="Loading tactical soccer" />}><Game /></Suspense>
+        : view === 'admin' || view === 'telemetry'
+          ? <Suspense fallback={<LoadingScreen label="Loading admin settings" />}><Admin /></Suspense>
+          : <Dashboard />}
     <Suspense fallback={null}><ChatWidget /></Suspense>
     <Analytics />
   </>
