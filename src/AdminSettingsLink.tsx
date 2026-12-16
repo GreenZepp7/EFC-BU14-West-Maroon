@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { RefreshCw, Settings } from 'lucide-react'
-import { supabase } from './supabase'
 
 function AdminSettingsLink() {
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(supabase ? null : false)
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null)
   const checkId = useRef(0)
 
   useEffect(() => {
-    if (!supabase) return
     let active = true
+    let unsubscribeAuth: (() => void) | undefined
 
     const checkAdmin = async (accessToken: string | null) => {
       const currentCheckId = ++checkId.current
@@ -28,17 +27,26 @@ function AdminSettingsLink() {
       }
     }
 
-    void supabase.auth.getSession().then(({ data }) => {
-      if (active) void checkAdmin(data.session?.access_token ?? null)
-    })
+    void import('./supabase').then(({ supabase }) => {
+      if (!active || !supabase) {
+        if (active) setIsAdmin(false)
+        return
+      }
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
-      void checkAdmin(session?.access_token ?? null)
+      void supabase.auth.getSession().then(({ data }) => {
+        if (active) void checkAdmin(data.session?.access_token ?? null)
+      })
+
+      const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+        void checkAdmin(session?.access_token ?? null)
+      })
+      unsubscribeAuth = () => subscription.subscription.unsubscribe()
     })
 
     return () => {
       active = false
-      subscription.subscription.unsubscribe()
+      checkId.current += 1
+      unsubscribeAuth?.()
     }
   }, [])
 

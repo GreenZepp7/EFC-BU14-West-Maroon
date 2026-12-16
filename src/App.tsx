@@ -14,6 +14,7 @@ import { parseResultsHtml, type ResultsSnapshot, type Standing, type TeamFixture
 import LoadingScreen from './LoadingScreen'
 import MessagesLoading from './MessagesLoading'
 import PracticeCalendar from './PracticeCalendar'
+import AdminSettingsLink from './AdminSettingsLink'
 import { isTeamName, TEAM_NAME } from './team'
 
 const calendarApiUrl = '/api/calendar'
@@ -23,7 +24,6 @@ const practiceCalendarViewUrl = '/?view=practice'
 const timezone = 'America/Los_Angeles'
 const Messages = lazy(() => import('./Messages'))
 const Admin = lazy(() => import('./Admin'))
-const AdminSettingsLink = lazy(() => import('./AdminSettingsLink'))
 const ChatWidget = lazy(() => import('./ChatWidget'))
 
 function officialTeamUrl(team: string, group: string) {
@@ -413,7 +413,7 @@ function Dashboard() {
         <a className="source-link messages-tab-link" href="/?view=messages">
           <MessageCircle size={14} />Team messages <span className="beta-label">BETA</span>
         </a>
-        <Suspense fallback={null}><AdminSettingsLink /></Suspense>
+        <AdminSettingsLink />
       </div>
     </header>
 
