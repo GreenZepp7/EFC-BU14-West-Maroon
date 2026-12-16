@@ -133,12 +133,32 @@ export type Database = {
         }
         Relationships: []
       }
+      dashboard_daily_visitors: {
+        Row: {
+          visit_date: string
+          visitor_id: string
+        }
+        Insert: {
+          visit_date: string
+          visitor_id: string
+        }
+        Update: {
+          visit_date?: string
+          visitor_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: { [_ in never]: never }
     Functions: {
       is_beta_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_beta_coach: { Args: Record<PropertyKey, never>; Returns: boolean }
       record_ai_assistant_user: { Args: { p_client_id: string }; Returns: undefined }
+      record_dashboard_visit: { Args: { p_visitor_id: string }; Returns: undefined }
+      get_dashboard_daily_visitors: {
+        Args: { p_days: number }
+        Returns: { day: string; distinct_users: number }[]
+      }
     }
     Enums: {
       beta_role: 'parent' | 'coach' | 'player'

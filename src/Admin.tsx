@@ -3,7 +3,13 @@ import { ArrowLeft, BarChart3, MessageCircle, RefreshCw, Settings } from 'lucide
 import type { Session } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 import { supabase } from './supabase'
-import { formatTelemetryTimestamp, readJsonResponse, type AiTelemetrySummary } from './telemetryTypes'
+import {
+  formatDashboardDay,
+  formatTelemetryTimestamp,
+  readJsonResponse,
+  type AiTelemetrySummary,
+  type DashboardVisitorSummary,
+} from './telemetryTypes'
 
 type Member = Database['public']['Tables']['beta_members']['Row']
 type MemberRole = Member['role']
@@ -21,10 +27,12 @@ function Admin() {
   const [adminStatus, setAdminStatus] = useState<AdminStatus>('checking')
   const [members, setMembers] = useState<Member[]>([])
   const [telemetry, setTelemetry] = useState<AiTelemetrySummary | null>(null)
+  const [dashboardVisitors, setDashboardVisitors] = useState<DashboardVisitorSummary | null>(null)
   const [loading, setLoading] = useState(false)
   const [actionId, setActionId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [telemetryError, setTelemetryError] = useState('')
+  const [dashboardVisitorsError, setDashboardVisitorsError] = useState('')
   const loadId = useRef(0)
 
   useEffect(() => {
@@ -54,6 +62,7 @@ function Admin() {
     setLoading(true)
     setError('')
     setTelemetryError('')
+    setDashboardVisitorsError('')
     setAdminStatus('checking')
     try {
       const response = await fetch('/api/admin-members', {
@@ -64,6 +73,7 @@ function Admin() {
         setAdminStatus('forbidden')
         setMembers([])
         setTelemetry(null)
+        setDashboardVisitors(null)
         return
       }
       if (response.status === 401) {
@@ -71,6 +81,7 @@ function Admin() {
         setError('Your sign-in has expired. Sign in again to access admin settings.')
         setMembers([])
         setTelemetry(null)
+        setDashboardVisitors(null)
         return
       }
       const result = await readJsonResponse<{ error?: string; members?: Member[] }>(
@@ -86,16 +97,25 @@ function Admin() {
           headers: { Authorization: `Bearer ${accessToken}` },
         })
         if (currentLoadId !== loadId.current) return
-        const telemetryResult = await readJsonResponse<{ error?: string; aiTelemetry?: AiTelemetrySummary }>(
+        const telemetryResult = await readJsonResponse<{
+          error?: string
+          aiTelemetry?: AiTelemetrySummary
+          dashboardVisitors?: DashboardVisitorSummary | null
+          dashboardVisitorsError?: string | null
+        }>(
           telemetryResponse,
           'Could not load AI assistant telemetry.',
         )
         if (currentLoadId !== loadId.current) return
         setTelemetry(telemetryResult.aiTelemetry ?? null)
+        setDashboardVisitors(telemetryResult.dashboardVisitors ?? null)
+        setDashboardVisitorsError(telemetryResult.dashboardVisitorsError ?? '')
       } catch (telemetryLoadError: unknown) {
         if (currentLoadId !== loadId.current) return
         setTelemetryError(errorText(telemetryLoadError))
         setTelemetry(null)
+        setDashboardVisitors(null)
+        setDashboardVisitorsError(errorText(telemetryLoadError))
       }
     } catch (loadError: unknown) {
       if (currentLoadId !== loadId.current) return
@@ -112,8 +132,10 @@ function Admin() {
       setAdminStatus('checking')
       setMembers([])
       setTelemetry(null)
+      setDashboardVisitors(null)
       setError('')
       setTelemetryError('')
+      setDashboardVisitorsError('')
       return
     }
     void loadAdminData(session.access_token)
@@ -250,6 +272,30 @@ function Admin() {
               </div> : <p className="empty-row">No AI assistant requests recorded yet.</p>}
             </section>
           </> : !telemetryError ? <p>Telemetry summary unavailable.</p> : null}
+        </section>
+
+        <section className="panel admin-section">
+          <div className="section-heading">
+            <div>
+              <h2>Season dashboard visits</h2>
+              <p>Distinct anonymous browsers per Pacific calendar day. Today’s count is still in progress.</p>
+            </div>
+            <BarChart3 size={20} aria-hidden="true" />
+          </div>
+          {dashboardVisitorsError && <p className="messages-inline-error" role="alert">{dashboardVisitorsError}</p>}
+          {loading && !dashboardVisitors ? <p role="status">Loading dashboard analytics…</p>
+            : dashboardVisitors && !dashboardVisitors.tableReady ? (
+              <p>Run <code>supabase/enable-dashboard-telemetry.sql</code> in the Supabase SQL Editor to enable daily dashboard analytics.</p>
+            ) : dashboardVisitors?.dailyCounts.length ? <div className="table-scroll">
+              <table className="splits-table dashboard-visitors-table">
+                <thead><tr><th>DAY (PACIFIC)</th><th>DISTINCT BROWSERS</th></tr></thead>
+                <tbody>{dashboardVisitors.dailyCounts.map((count) => <tr key={count.day}>
+                  <td>{formatDashboardDay(count.day)}</td>
+                  <td>{count.distinctUsers}</td>
+                </tr>)}</tbody>
+              </table>
+            </div> : dashboardVisitors?.tableReady ? <p className="empty-row">No dashboard visits recorded yet.</p>
+              : !dashboardVisitorsError ? <p>Dashboard analytics unavailable.</p> : null}
         </section>
 
         <section className="panel admin-section">

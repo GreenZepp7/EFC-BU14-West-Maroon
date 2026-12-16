@@ -15,6 +15,7 @@ import LoadingScreen from './LoadingScreen'
 import MessagesLoading from './MessagesLoading'
 import PracticeCalendar from './PracticeCalendar'
 import AdminSettingsLink from './AdminSettingsLink'
+import { recordDashboardVisit } from './dashboardTelemetry'
 import { isTeamName, TEAM_NAME } from './team'
 
 const calendarApiUrl = '/api/calendar'
@@ -577,16 +578,24 @@ function Dashboard() {
 }
 
 function App() {
-    const view = new URLSearchParams(window.location.search).get('view')
-    return <>
-      {view === 'practice' ? <PracticeCalendar /> : view === 'messages'
-        ? <Suspense fallback={<MessagesLoading />}><Messages /></Suspense>
-        : view === 'admin' || view === 'telemetry'
-          ? <Suspense fallback={<LoadingScreen label="Loading admin settings" />}><Admin /></Suspense>
-          : <Dashboard />}
-      <Suspense fallback={null}><ChatWidget /></Suspense>
-      <Analytics />
-    </>
+  const view = new URLSearchParams(window.location.search).get('view')
+
+  useEffect(() => {
+    if (view === 'practice' || view === 'messages' || view === 'admin' || view === 'telemetry') return
+    void recordDashboardVisit().catch((error: unknown) => {
+      console.warn('Could not record season dashboard visit:', error)
+    })
+  }, [view])
+
+  return <>
+    {view === 'practice' ? <PracticeCalendar /> : view === 'messages'
+      ? <Suspense fallback={<MessagesLoading />}><Messages /></Suspense>
+      : view === 'admin' || view === 'telemetry'
+        ? <Suspense fallback={<LoadingScreen label="Loading admin settings" />}><Admin /></Suspense>
+        : <Dashboard />}
+    <Suspense fallback={null}><ChatWidget /></Suspense>
+    <Analytics />
+  </>
 }
 
 export default App

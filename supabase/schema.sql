@@ -91,6 +91,12 @@ create table public.ai_assistant_users (
   request_count integer not null default 1 check (request_count >= 1)
 );
 
+create table public.dashboard_daily_visitors (
+  visit_date date not null,
+  visitor_id uuid not null,
+  primary key (visit_date, visitor_id)
+);
+
 create or replace function public.is_beta_member()
 returns boolean
 language sql
@@ -141,11 +147,57 @@ $$;
 revoke all on function public.record_ai_assistant_user(uuid) from public, anon, authenticated;
 grant execute on function public.record_ai_assistant_user(uuid) to service_role;
 
+create or replace function public.record_dashboard_visit(p_visitor_id uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into public.dashboard_daily_visitors (visit_date, visitor_id)
+  values ((timezone('America/Los_Angeles', now()))::date, p_visitor_id)
+  on conflict (visit_date, visitor_id) do nothing;
+$$;
+
+revoke all on function public.record_dashboard_visit(uuid) from public, anon, authenticated;
+grant execute on function public.record_dashboard_visit(uuid) to service_role;
+
+create or replace function public.get_dashboard_daily_visitors(p_days integer default 30)
+returns table(day date, distinct_users bigint)
+language sql
+security definer
+set search_path = ''
+as $$
+  with bounds as (
+    select
+      (timezone('America/Los_Angeles', now()))::date as today,
+      greatest(1, least(coalesce(p_days, 30), 90)) as days,
+      (select min(visit_date) from public.dashboard_daily_visitors) as first_visit
+  ), day_range as (
+    select generate_series(
+      greatest(bounds.today - (bounds.days - 1), bounds.first_visit),
+      bounds.today,
+      interval '1 day'
+    )::date as day
+    from bounds
+    where bounds.first_visit is not null
+  )
+  select day_range.day, count(visitors.visitor_id)::bigint
+  from day_range
+  left join public.dashboard_daily_visitors as visitors
+    on visitors.visit_date = day_range.day
+  group by day_range.day
+  order by day_range.day desc;
+$$;
+
+revoke all on function public.get_dashboard_daily_visitors(integer) from public, anon, authenticated;
+grant execute on function public.get_dashboard_daily_visitors(integer) to service_role;
+
 alter table public.beta_members enable row level security;
 alter table public.beta_messages enable row level security;
 alter table public.beta_message_likes enable row level security;
 alter table public.beta_push_subscriptions enable row level security;
 alter table public.ai_assistant_users enable row level security;
+alter table public.dashboard_daily_visitors enable row level security;
 
 create policy "Approved members can view member names"
   on public.beta_members for select to authenticated

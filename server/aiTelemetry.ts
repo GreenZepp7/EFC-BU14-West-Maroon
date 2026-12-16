@@ -23,6 +23,11 @@ export type AiTelemetrySummary = {
   clients: AiTelemetryClientSummary[]
 }
 
+export type DashboardVisitorSummary = {
+  tableReady: boolean
+  dailyCounts: { day: string; distinctUsers: number }[]
+}
+
 let cachedConfigKey = ''
 let cachedAdminClient: SupabaseClient<Database> | null = null
 
@@ -67,6 +72,48 @@ export async function recordAiAssistantUser(rawClientId: string | null) {
     console.warn('Could not record AI assistant telemetry:', error)
   } finally {
     if (timeoutId !== undefined) clearTimeout(timeoutId)
+  }
+}
+
+export async function recordDashboardVisitor(rawVisitorId: string | null): Promise<boolean> {
+  const parsed = clientIdSchema.safeParse(rawVisitorId?.trim())
+  if (!parsed.success) return false
+
+  const adminClient = getAdminClient()
+  if (!adminClient) return false
+
+  try {
+    const { error } = await adminClient.rpc('record_dashboard_visit', { p_visitor_id: parsed.data })
+    if (error) {
+      console.warn('Could not record season dashboard telemetry:', error.message)
+      return false
+    }
+    return true
+  } catch (error) {
+    console.warn('Could not record season dashboard telemetry:', error)
+    return false
+  }
+}
+
+export async function getDashboardVisitorSummary(
+  adminClient: SupabaseClient<Database>,
+  days = 30,
+): Promise<DashboardVisitorSummary> {
+  const { data, error } = await adminClient.rpc('get_dashboard_daily_visitors', { p_days: days })
+
+  if (error) {
+    if (error.code === '42P01' || error.code === '42883' || error.code === 'PGRST202' || error.code === 'PGRST203') {
+      return { tableReady: false, dailyCounts: [] }
+    }
+    throw error
+  }
+
+  return {
+    tableReady: true,
+    dailyCounts: (data ?? []).map((row) => ({
+      day: row.day,
+      distinctUsers: Number(row.distinct_users),
+    })),
   }
 }
 

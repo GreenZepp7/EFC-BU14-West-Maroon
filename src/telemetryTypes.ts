@@ -15,6 +15,11 @@ export type AiTelemetrySummary = {
   clients: AiTelemetryClientSummary[]
 }
 
+export type DashboardVisitorSummary = {
+  tableReady: boolean
+  dailyCounts: { day: string; distinctUsers: number }[]
+}
+
 export function formatTelemetryTimestamp(value: string | null) {
   if (!value) return 'Never'
   const parsed = new Date(value)
@@ -25,6 +30,17 @@ export function formatTelemetryTimestamp(value: string | null) {
     year: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
+  })
+}
+
+export function formatDashboardDay(value: string) {
+  const parsed = new Date(`${value}T00:00:00Z`)
+  if (Number.isNaN(parsed.getTime())) return 'Unknown'
+  return parsed.toLocaleDateString(undefined, {
+    timeZone: 'UTC',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
   })
 }
 
