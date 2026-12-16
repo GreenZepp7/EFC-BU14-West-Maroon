@@ -9,6 +9,9 @@
     "api/admin-telemetry.ts": {
       "includeFiles": "{server/adminAuth.ts,server/aiTelemetry.ts,src/database.types.ts}"
     },
+    "api/game.ts": {
+      "includeFiles": "{server/game.ts,src/database.types.ts}"
+    },
     "api/chat.ts": {
       "includeFiles": "{server/aiTelemetry.ts,server/scheduleTools.ts,src/database.types.ts,src/results.ts,src/team.ts,calendarFeed.mjs,practiceCalendarFeed.mjs,resultsFeed.mjs}"
     },
