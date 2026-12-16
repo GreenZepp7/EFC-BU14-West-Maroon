@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Settings } from 'lucide-react'
+import { RefreshCw, Settings } from 'lucide-react'
 import { supabase } from './supabase'
 
 function AdminSettingsLink() {
-  const [isAdmin, setIsAdmin] = useState(false)
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(supabase ? null : false)
   const checkId = useRef(0)
 
   useEffect(() => {
@@ -12,11 +12,12 @@ function AdminSettingsLink() {
 
     const checkAdmin = async (accessToken: string | null) => {
       const currentCheckId = ++checkId.current
-      setIsAdmin(false)
       if (!accessToken) {
+        setIsAdmin(false)
         return
       }
 
+      setIsAdmin(null)
       try {
         const response = await fetch('/api/admin-members', {
           headers: { Authorization: `Bearer ${accessToken}` },
@@ -41,6 +42,9 @@ function AdminSettingsLink() {
     }
   }, [])
 
+  if (isAdmin === null) return <span className="source-link admin-settings-loading" role="status" aria-label="Checking administrator access">
+    <RefreshCw size={14} className="telemetry-spin" aria-hidden="true" />Settings
+  </span>
   if (!isAdmin) return null
 
   return <a className="source-link" href="/?view=admin" aria-label="Admin settings">
