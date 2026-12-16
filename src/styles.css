@@ -386,19 +386,6 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
 .admin-section > p { color: #6d7a7e; font-size: 11px; line-height: 1.6; }
 .admin-section code { color: var(--maroon); }
 .telemetry-clients-panel h3 { color: #29373d; font: 700 14px/1.2 'Manrope', sans-serif; }
-.admin-loading-copy { display: grid; justify-items: start; gap: 8px; }
-.admin-loading h1 { margin-top: 12px; }
-.admin-loading-line { height: 10px; }
-.admin-loading-description { width: min(390px, 70vw); }
-.admin-loading-heading { width: 190px; height: 17px; }
-.admin-loading-subheading { width: min(330px, 65vw); height: 9px; }
-.admin-loading-icon { width: 25px; height: 25px; }
-.admin-loading-icon-small { width: 20px; height: 20px; }
-.admin-loading-button { width: 88px; height: 36px; border-radius: 4px; }
-.admin-loading-metric { min-height: 99px; border-radius: 0; }
-.admin-loading-table { display: grid; }
-.admin-loading-table-row { height: 36px; margin-bottom: 5px; }
-.admin-loading-member { height: 58px; margin-bottom: 5px; border-radius: 3px; }
 .messages-primary-button, .messages-secondary-button {
   min-height: 36px;
   padding: 0 12px;

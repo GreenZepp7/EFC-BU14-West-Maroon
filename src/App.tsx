@@ -14,7 +14,6 @@ import { parseResultsHtml, type ResultsSnapshot, type Standing, type TeamFixture
 import LoadingScreen from './LoadingScreen'
 import MessagesLoading from './MessagesLoading'
 import PracticeCalendar from './PracticeCalendar'
-import AdminLoading from './AdminLoading'
 import AdminSettingsLink from './AdminSettingsLink'
 import { recordDashboardVisit } from './dashboardTelemetry'
 import { isTeamName, TEAM_NAME } from './team'
@@ -592,7 +591,7 @@ function App() {
     {view === 'practice' ? <PracticeCalendar /> : view === 'messages'
       ? <Suspense fallback={<MessagesLoading />}><Messages /></Suspense>
       : view === 'admin' || view === 'telemetry'
-        ? <Suspense fallback={<AdminLoading />}><Admin /></Suspense>
+        ? <Suspense fallback={<LoadingScreen label="Loading admin settings" />}><Admin /></Suspense>
         : <Dashboard />}
     <Suspense fallback={null}><ChatWidget /></Suspense>
     <Analytics />

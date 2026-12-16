@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, BarChart3, MessageCircle, RefreshCw, Settings } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import type { Database } from './database.types'
-import AdminLoading from './AdminLoading'
+import LoadingScreen from './LoadingScreen'
 import { supabase } from './supabase'
 import {
   formatDashboardDay,
@@ -169,7 +169,7 @@ function Admin() {
   }
 
   if (supabase && (!authReady || (session && adminStatus === 'checking'))) {
-    return <AdminLoading />
+    return <LoadingScreen label="Loading admin settings" />
   }
 
   return <div className="messages-shell">
