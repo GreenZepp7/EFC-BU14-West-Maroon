@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, BarChart3, MessageCircle, RefreshCw, Settings } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import type { Database } from './database.types'
+import AdminLoading from './AdminLoading'
 import { supabase } from './supabase'
 import {
   formatDashboardDay,
@@ -90,7 +91,6 @@ function Admin() {
       )
       if (currentLoadId !== loadId.current) return
       setMembers(result.members ?? [])
-      setAdminStatus('allowed')
 
       try {
         const telemetryResponse = await fetch('/api/admin-telemetry', {
@@ -117,6 +117,7 @@ function Admin() {
         setDashboardVisitors(null)
         setDashboardVisitorsError(errorText(telemetryLoadError))
       }
+      if (currentLoadId === loadId.current) setAdminStatus('allowed')
     } catch (loadError: unknown) {
       if (currentLoadId !== loadId.current) return
       setError(errorText(loadError))
@@ -167,6 +168,10 @@ function Admin() {
     }
   }
 
+  if (supabase && (!authReady || (session && adminStatus === 'checking'))) {
+    return <AdminLoading />
+  }
+
   return <div className="messages-shell">
     <header className="topbar">
       <a className="brand" href="/" aria-label="Eastside FC season dashboard">
@@ -194,8 +199,6 @@ function Admin() {
       {!supabase ? <section className="panel messages-access-panel">
         <h2>Admin settings are not configured</h2>
         <p>Configure Supabase sign-in and the administrator email list to access this panel.</p>
-      </section> : !authReady ? <section className="panel messages-access-panel" role="status">
-        <p>Checking sign-in…</p>
       </section> : !session ? <section className="panel messages-access-panel">
         <h2>Admin sign-in required</h2>
         <p>Sign in with an administrator account on the Team messages page to access settings.</p>
