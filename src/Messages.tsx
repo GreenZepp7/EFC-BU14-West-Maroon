@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react'
-import { ArrowLeft, BarChart3, Check, Facebook, LogIn, LogOut, Mail, MessageCircle, Mic, MicOff, MoreHorizontal, Pencil, Send, ShieldCheck, SmilePlus, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Check, Facebook, LogIn, LogOut, Mail, MessageCircle, Mic, MicOff, MoreHorizontal, Pencil, Send, ShieldCheck, SmilePlus, Trash2, X } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 import MessagesLoading from './MessagesLoading'
 import { supabase } from './supabase'
-import { formatTelemetryTimestamp, readJsonResponse, type AiTelemetrySummary } from './telemetryTypes'
 
 type Member = Database['public']['Tables']['beta_members']['Row']
 type MemberAccess = Pick<Member, 'user_id' | 'display_name' | 'role' | 'active' | 'created_at'>
@@ -16,7 +15,6 @@ type MessageView = Message & {
   reactions: MessageReaction[]
 }
 type PushStatus = 'checking' | 'unsupported' | 'off' | 'on' | 'denied' | 'error'
-const memberRoles: Member['role'][] = ['parent', 'coach', 'player']
 const reactionEmojis = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const
 
 type SpeechRecognitionResultEvent = {
@@ -168,14 +166,6 @@ function Messages() {
   const [memberError, setMemberError] = useState('')
   const [pushStatus, setPushStatus] = useState<PushStatus>('checking')
   const [pushError, setPushError] = useState('')
-  const [rosterAdmin, setRosterAdmin] = useState(false)
-  const [showRoster, setShowRoster] = useState(false)
-  const [roster, setRoster] = useState<Member[]>([])
-  const [rosterLoading, setRosterLoading] = useState(false)
-  const [rosterCheckedUserId, setRosterCheckedUserId] = useState<string | null>(null)
-  const [rosterError, setRosterError] = useState('')
-  const [rosterActionId, setRosterActionId] = useState<string | null>(null)
-  const [aiTelemetry, setAiTelemetry] = useState<AiTelemetrySummary | null>(null)
   const [messages, setMessages] = useState<MessageView[]>([])
   const [messagesLoading, setMessagesLoading] = useState(false)
   const [messagesLoadedUserId, setMessagesLoadedUserId] = useState<string | null>(null)
@@ -208,7 +198,6 @@ function Messages() {
     !authReady
     || (session && (
       memberCheckedUserId !== session.user.id
-      || rosterCheckedUserId !== session.user.id
       || (member?.user_id === session.user.id && member.active && messagesLoadedUserId !== session.user.id)
     ))
   ))
@@ -354,52 +343,6 @@ function Messages() {
 
     return () => { active = false }
   }, [client, member, session])
-
-  const loadRoster = useCallback(async (accessToken: string) => {
-    const response = await fetch('/api/admin-members', {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
-    if (response.status === 403) {
-      setRosterAdmin(false)
-      setShowRoster(false)
-      setAiTelemetry(null)
-      return
-    }
-    const result = await readJsonResponse<{
-      error?: string
-      members?: Member[]
-      aiTelemetry?: AiTelemetrySummary | null
-    }>(response, 'Could not load the admin panel.')
-    setRosterAdmin(true)
-    setRoster(result.members ?? [])
-    setAiTelemetry(result.aiTelemetry ?? null)
-  }, [])
-
-  useEffect(() => {
-    if (!session) {
-      setRosterAdmin(false)
-      setShowRoster(false)
-      setRoster([])
-      setAiTelemetry(null)
-      setRosterCheckedUserId(null)
-      setRosterError('')
-      return
-    }
-
-    let active = true
-    setRosterLoading(true)
-    setRosterCheckedUserId(null)
-    setRosterError('')
-    void loadRoster(session.access_token).catch((error: unknown) => {
-      if (active) setRosterError(errorText(error))
-    }).finally(() => {
-      if (active) {
-        setRosterLoading(false)
-        setRosterCheckedUserId(session.user.id)
-      }
-    })
-    return () => { active = false }
-  }, [session, loadRoster])
 
   const loadMessages = useCallback(async () => {
     if (!client || !member) return
@@ -648,36 +591,6 @@ function Messages() {
     }
   }
 
-  async function updateRosterMember(userId: string, role: Member['role'], active: boolean) {
-    if (!session || rosterActionId) return
-    setRosterActionId(userId)
-    setRosterError('')
-    try {
-      const response = await fetch('/api/admin-members', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ user_id: userId, role, active }),
-      })
-      const result = await readJsonResponse<{ error?: string; member?: Member }>(
-        response,
-        'Could not update messaging access.',
-      )
-      if (!result.member) throw new Error('Could not update messaging access.')
-      setRoster((current) => current.map((item) => item.user_id === userId ? result.member! : item))
-      if (userId === session.user.id) {
-        setMember(result.member)
-        setMemberChecked(true)
-      }
-    } catch (error) {
-      setRosterError(errorText(error))
-    } finally {
-      setRosterActionId(null)
-    }
-  }
-
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const body = draft.trim()
@@ -823,79 +736,6 @@ function Messages() {
         </div>
         <ShieldCheck size={25} aria-hidden="true" />
       </section>
-
-      {session && rosterAdmin && <section className="panel messages-access-panel">
-        <button className="messages-secondary-button" type="button" onClick={() => setShowRoster((visible) => !visible)}>
-          {showRoster ? 'Hide admin panel' : 'Manage parent and coach access'}
-        </button>
-        {showRoster && <div className="messages-admin-panel">
-          <div className="admin-telemetry-summary">
-            <div className="admin-telemetry-header">
-              <div>
-                <h2>AI assistant telemetry</h2>
-                <p>Distinct anonymous browser IDs using Jonas. No questions or responses are stored.</p>
-              </div>
-              <a className="messages-secondary-button" href="/?view=telemetry">
-                <BarChart3 size={14} />Open telemetry page
-              </a>
-            </div>
-            {aiTelemetry === null ? (
-              <p>Telemetry summary unavailable.</p>
-            ) : !aiTelemetry.tableReady ? (
-              <p>Run <code>supabase/enable-ai-telemetry.sql</code> in the Supabase SQL Editor to enable AI assistant telemetry.</p>
-            ) : (
-              <div className="admin-telemetry-stats">
-                <div className="admin-telemetry-stat">
-                  <span>DISTINCT USERS</span>
-                  <strong>{aiTelemetry.distinctUsers}</strong>
-                </div>
-                <div className="admin-telemetry-stat">
-                  <span>ACTIVE (7D)</span>
-                  <strong>{aiTelemetry.activeLast7Days}</strong>
-                </div>
-                <div className="admin-telemetry-stat">
-                  <span>TOTAL REQUESTS</span>
-                  <strong>{aiTelemetry.totalRequests}</strong>
-                </div>
-                <div className="admin-telemetry-stat">
-                  <span>LAST USED</span>
-                  <strong>{formatTelemetryTimestamp(aiTelemetry.lastUsedAt)}</strong>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <h2>Messaging access</h2>
-          <p>Approve a signed-in user as a parent, coach, or player, or change/revoke their access.</p>
-          {rosterError && <p className="messages-inline-error" role="alert">{rosterError}</p>}
-          {rosterLoading ? <p role="status">Loading accounts…</p> : roster.length ? roster.map((candidate) =>
-            <div className="messages-admin-member" key={candidate.user_id}>
-              <div>
-                <strong>{candidate.display_name}</strong>
-                <span>{candidate.email ?? 'No email'} · {candidate.active ? candidate.role : 'Pending'}</span>
-              </div>
-              {candidate.active ? <>
-                {memberRoles.filter((role) => role !== candidate.role).map((role) => <button
-                  className="messages-secondary-button" type="button" key={role} disabled={rosterActionId !== null}
-                  onClick={() => void updateRosterMember(candidate.user_id, role, true)}>
-                  Make {role}
-                </button>)}
-                <button className="messages-secondary-button" type="button" disabled={rosterActionId !== null}
-                  onClick={() => void updateRosterMember(candidate.user_id, candidate.role, false)}>
-                  Revoke
-                </button>
-              </> : <>
-                {memberRoles.map((role) => <button className="messages-primary-button" type="button" key={role}
-                  disabled={rosterActionId !== null}
-                  onClick={() => void updateRosterMember(candidate.user_id, role, true)}>
-                  Approve {role}
-                </button>)}
-              </>}
-            </div>
-          ) : !rosterLoading ? <p>No signed-in users yet.</p> : null}
-        </div>}
-      </section>}
-      {session && rosterError && !rosterAdmin && <p className="messages-inline-error messages-page-error" role="alert">{rosterError}</p>}
 
       {!client ? <section className="panel messages-access-panel">
         <h2>Messaging is not configured yet</h2>

@@ -22,7 +22,8 @@ const teamUrl = 'https://wys.sportsaffinity.com/tour/public/info/schedule_result
 const practiceCalendarViewUrl = '/?view=practice'
 const timezone = 'America/Los_Angeles'
 const Messages = lazy(() => import('./Messages'))
-const Telemetry = lazy(() => import('./Telemetry'))
+const Admin = lazy(() => import('./Admin'))
+const AdminSettingsLink = lazy(() => import('./AdminSettingsLink'))
 const ChatWidget = lazy(() => import('./ChatWidget'))
 
 function officialTeamUrl(team: string, group: string) {
@@ -412,6 +413,7 @@ function Dashboard() {
         <a className="source-link messages-tab-link" href="/?view=messages">
           <MessageCircle size={14} />Team messages <span className="beta-label">BETA</span>
         </a>
+        <Suspense fallback={null}><AdminSettingsLink /></Suspense>
       </div>
     </header>
 
@@ -579,8 +581,8 @@ function App() {
     return <>
       {view === 'practice' ? <PracticeCalendar /> : view === 'messages'
         ? <Suspense fallback={<MessagesLoading />}><Messages /></Suspense>
-        : view === 'telemetry'
-          ? <Suspense fallback={<LoadingScreen label="Loading telemetry" />}><Telemetry /></Suspense>
+        : view === 'admin' || view === 'telemetry'
+          ? <Suspense fallback={<LoadingScreen label="Loading admin settings" />}><Admin /></Suspense>
           : <Dashboard />}
       <Suspense fallback={null}><ChatWidget /></Suspense>
       <Analytics />

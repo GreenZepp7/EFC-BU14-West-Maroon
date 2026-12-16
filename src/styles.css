@@ -369,8 +369,6 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
 }
 .messages-access-panel p { max-width: 650px; color: #6d7a7e; font-size: 11px; line-height: 1.6; }
 .messages-access-panel code { color: var(--maroon); }
-.messages-admin-panel { width: 100%; display: grid; justify-items: start; gap: 12px; }
-.messages-admin-panel > p { margin: 0; }
 .messages-admin-member {
   width: 100%;
   padding: 10px 0;
@@ -382,6 +380,12 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
 .messages-admin-member > div { min-width: 0; margin-right: auto; display: grid; gap: 3px; }
 .messages-admin-member strong { color: #29373d; font-size: 11px; }
 .messages-admin-member span { overflow-wrap: anywhere; color: #849194; font-size: 9px; }
+.admin-page-toolbar { margin-bottom: 14px; display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.admin-page-toolbar .messages-inline-error { margin-right: auto; }
+.admin-section { margin-top: 17px; }
+.admin-section > p { color: #6d7a7e; font-size: 11px; line-height: 1.6; }
+.admin-section code { color: var(--maroon); }
+.telemetry-clients-panel h3 { color: #29373d; font: 700 14px/1.2 'Manrope', sans-serif; }
 .messages-primary-button, .messages-secondary-button {
   min-height: 36px;
   padding: 0 12px;
@@ -906,40 +910,6 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
 .ai-chat-send:disabled { cursor: not-allowed; opacity: .45; }
 @keyframes ai-chat-spin { to { transform: rotate(360deg); } }
 
-.admin-telemetry-summary {
-  width: 100%;
-  padding: 14px;
-  display: grid;
-  gap: 12px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: #f8f9f7;
-}
-.admin-telemetry-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.admin-telemetry-header h2 { margin-bottom: 3px; }
-.admin-telemetry-header p { margin: 0; }
-.admin-telemetry-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-.admin-telemetry-stat {
-  padding: 10px 12px;
-  display: grid;
-  gap: 4px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--paper);
-}
-.admin-telemetry-stat span { color: #849194; font-size: 8px; font-weight: 700; letter-spacing: .7px; }
-.admin-telemetry-stat strong { color: #29373d; font: 700 16px/1.2 'Manrope', sans-serif; }
-
 .telemetry-toolbar {
   margin-bottom: 14px;
   display: flex;
@@ -961,7 +931,6 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   .messages-panel-heading { padding: 14px 12px; }
   .messages-admin-member { align-items: flex-start; flex-wrap: wrap; }
   .messages-admin-member > div { width: 100%; }
-  .admin-telemetry-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .telemetry-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .messages-safety-note { padding: 9px 12px; }
   .messages-push-controls { padding: 10px 12px; }
