@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Gamepad2, Goal, RefreshCw, Shield, Users } from 'lucide-react'
+import { ArrowLeft, Eye, Gamepad2, Goal, RefreshCw, Shield, Users, X } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 import LoadingScreen from './LoadingScreen'
@@ -58,6 +58,36 @@ type GameRequest =
 const positionNames = ['Goalkeeper', 'Left back', 'Right back', 'Midfielder', 'Forward']
 const fieldWidth = 7
 const fieldHeight = 13
+const previewMatch: GameMatch = {
+  id: 'preview-match',
+  teamA: 'maroon-fc',
+  teamB: 'northside-blue',
+  teamAName: 'Maroon FC',
+  teamBName: 'Northside Blue',
+  status: 'active',
+  turnIndex: 6,
+  scoreA: 1,
+  scoreB: 0,
+  state: {
+    ballCarrierId: 'preview-you',
+    players: [
+      { userId: 'preview-you', displayName: 'You', slot: 4, teamId: 'maroon-fc', x: 3, y: 3 },
+      { userId: 'preview-maroon-1', displayName: 'Alex', slot: 0, teamId: 'maroon-fc', x: 3, y: 11 },
+      { userId: 'preview-maroon-2', displayName: 'Jordan', slot: 1, teamId: 'maroon-fc', x: 1, y: 8 },
+      { userId: 'preview-maroon-3', displayName: 'Riley', slot: 2, teamId: 'maroon-fc', x: 5, y: 8 },
+      { userId: 'preview-maroon-4', displayName: 'Taylor', slot: 3, teamId: 'maroon-fc', x: 3, y: 6 },
+      { userId: 'preview-blue-1', displayName: 'Blue 1', slot: 0, teamId: 'northside-blue', x: 3, y: 1 },
+      { userId: 'preview-blue-2', displayName: 'Blue 2', slot: 1, teamId: 'northside-blue', x: 1, y: 4 },
+      { userId: 'preview-blue-3', displayName: 'Blue 3', slot: 2, teamId: 'northside-blue', x: 5, y: 4 },
+      { userId: 'preview-blue-4', displayName: 'Blue 4', slot: 3, teamId: 'northside-blue', x: 2, y: 6 },
+      { userId: 'preview-blue-5', displayName: 'Blue 5', slot: 4, teamId: 'northside-blue', x: 4, y: 6 },
+    ],
+  },
+  currentTurnUserId: 'preview-you',
+  currentTurnName: 'You',
+  lastEvent: 'Maroon FC moved into the attacking half.',
+  updatedAt: '',
+}
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
@@ -77,6 +107,7 @@ function Game() {
   const [teamName, setTeamName] = useState('')
   const [inviteCode, setInviteCode] = useState('')
   const [forbidden, setForbidden] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
   const requestId = useRef(0)
 
   useEffect(() => {
@@ -202,7 +233,14 @@ function Game() {
           <h1>Tactical Soccer</h1>
           <p>Build a five-player side, challenge another team, and take turns on the pitch.</p>
         </div>
-        <Gamepad2 size={26} aria-hidden="true" />
+        <div className="game-title-actions">
+          {snapshot && <button className="game-preview-toggle" type="button" aria-pressed={previewOpen}
+            onClick={() => setPreviewOpen((open) => !open)}>
+            {previewOpen ? <X size={14} /> : <Eye size={14} />}
+            {previewOpen ? 'Close preview' : 'Preview match'}
+          </button>}
+          <Gamepad2 size={26} aria-hidden="true" />
+        </div>
       </section>
 
       {!supabase ? <section className="panel messages-access-panel">
@@ -226,6 +264,14 @@ function Game() {
           </button>
         </section> : <>
           {error && <p className="messages-inline-error game-page-error" role="alert">{error}</p>}
+
+          {previewOpen && <GameMatchBoard
+            match={previewMatch}
+            userId="preview-you"
+            busy={false}
+            preview
+            onMove={() => undefined}
+          />}
 
           {snapshot?.team ? <section className="panel game-team-panel">
             <div className="section-heading">
@@ -336,11 +382,12 @@ function Game() {
   </div>
 }
 
-function GameMatchBoard({ match, userId, busy, onMove }: {
+function GameMatchBoard({ match, userId, busy, onMove, preview = false }: {
   match: GameMatch
   userId: string
   busy: boolean
   onMove: (move: GameMove) => void
+  preview?: boolean
 }) {
   const state = match.state
   if (!state || !match.teamB) return null
@@ -357,7 +404,7 @@ function GameMatchBoard({ match, userId, busy, onMove }: {
   const players = state.players
 
   function moveTo(x: number, y: number) {
-    if (!isMyTurn || !myPlayer || busy) return
+    if (!isMyTurn || !myPlayer || busy || preview) return
     const adjacent = distance(myPlayer.x, myPlayer.y, x, y) === 1
     const occupied = players.some((player) => player.x === x && player.y === y)
     if (adjacent && !occupied) onMove({ type: 'move', x, y })
@@ -366,18 +413,21 @@ function GameMatchBoard({ match, userId, busy, onMove }: {
   return <section className="panel game-match-panel">
     <div className="section-heading">
       <div>
-        <div className="eyebrow"><span />LIVE MATCH <b>·</b> TURN {match.turnIndex + 1}</div>
+        <div className="eyebrow"><span />{preview ? 'MATCH PREVIEW' : 'LIVE MATCH'} <b>·</b> TURN {match.turnIndex + 1}</div>
         <h2>{match.teamAName} <span className="game-score">{match.scoreA}–{match.scoreB}</span> {match.teamBName}</h2>
         <p>{match.lastEvent}</p>
       </div>
-      <RefreshCw size={18} className="game-live-indicator" aria-label="Match updates automatically" />
+      {preview ? <Eye size={18} className="game-preview-icon" aria-label="Sample match preview" />
+        : <RefreshCw size={18} className="game-live-indicator" aria-label="Match updates automatically" />}
     </div>
+
+    {preview && <p className="game-preview-note">Sample match only. Controls are shown for preview and won’t change game data.</p>}
 
     <div className="game-match-layout">
       <div className="tactical-pitch" role="grid" aria-label="Tactical soccer pitch">
         {Array.from({ length: fieldHeight }, (_, y) => Array.from({ length: fieldWidth }, (_, x) => {
           const player = state.players.find((entry) => entry.x === x && entry.y === y)
-          const canMove = Boolean(isMyTurn && myPlayer && !busy
+          const canMove = Boolean(isMyTurn && myPlayer && !busy && !preview
             && distance(myPlayer.x, myPlayer.y, x, y) === 1
             && !player)
           const sideClass = player?.teamId === match.teamA ? 'game-token-home' : 'game-token-away'
@@ -407,19 +457,21 @@ function GameMatchBoard({ match, userId, busy, onMove }: {
           <strong>{isMyTurn ? myPlayer?.displayName : match.currentTurnName ?? 'opponent'}</strong>
         </div>
         {isMyTurn ? <>
-          <p className="game-instruction">Move one square on the pitch, or choose a tactical action.</p>
+          <p className="game-instruction">{preview
+            ? 'Sample controls are disabled; nothing will be saved.'
+            : 'Move one square on the pitch, or choose a tactical action.'}</p>
           {hasBall && <div className="game-action-group">
             <span>PASS TO</span>
             {teamMates.length ? teamMates.map((player) => <button key={player.userId} className="messages-secondary-button"
-              type="button" disabled={busy} onClick={() => onMove({ type: 'pass', targetUserId: player.userId })}>
+              type="button" disabled={busy || preview} onClick={() => onMove({ type: 'pass', targetUserId: player.userId })}>
               {player.displayName}
             </button>) : <small>No teammate is close enough.</small>}
           </div>}
-          {hasBall && shotDistance <= 4 && <button className="messages-primary-button" type="button" disabled={busy}
+          {hasBall && shotDistance <= 4 && <button className="messages-primary-button" type="button" disabled={busy || preview}
             onClick={() => onMove({ type: 'shoot' })}>Shoot on goal</button>}
-          {canTackle && <button className="messages-secondary-button" type="button" disabled={busy}
+          {canTackle && <button className="messages-secondary-button" type="button" disabled={busy || preview}
             onClick={() => onMove({ type: 'tackle' })}>Tackle for the ball</button>}
-          <button className="game-hold-button" type="button" disabled={busy}
+          <button className="game-hold-button" type="button" disabled={busy || preview}
             onClick={() => onMove({ type: 'hold' })}>Hold position · end turn</button>
         </> : <p className="game-instruction">The pitch updates automatically after each move.</p>}
         <div className="game-legend">

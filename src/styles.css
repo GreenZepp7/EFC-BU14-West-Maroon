@@ -362,6 +362,22 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
 }
 .messages-title p { margin-top: 10px; color: #6d7a7e; font-size: 12px; }
 .messages-title > svg { color: var(--maroon); }
+.game-title-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.game-preview-toggle {
+  min-height: 32px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  color: #4e5e62;
+  cursor: pointer;
+  font: 700 9px 'Manrope', sans-serif;
+}
+.game-preview-toggle:hover { border-color: #b7c5c0; background: #f8f9f7; }
+.game-preview-toggle svg, .game-preview-icon { color: var(--maroon); }
 .messages-access-panel { display: grid; justify-items: start; gap: 13px; }
 .messages-access-panel h2, .messages-panel-heading h2 {
   color: #29373d;
@@ -455,6 +471,15 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
 .game-note { margin-top: 9px; color: #849194; font-size: 9px; }
 .game-page-error { margin: 0 0 14px; }
 .game-match-panel .section-heading { align-items: center; }
+.game-preview-note {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--teal);
+  background: #f4f8f6;
+  color: #5e706f;
+  font-size: 10px;
+  line-height: 1.5;
+}
 .game-match-panel h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .game-score { color: var(--maroon); font-size: 22px; }
 .game-live-indicator { color: var(--teal); animation: ai-chat-spin 3s linear infinite; }
@@ -1095,6 +1120,8 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
   .game-challenge-row { align-items: flex-start; }
   .messages-title h1 { font-size: 34px; letter-spacing: -1.4px; }
   .messages-title p { font-size: 10px; }
+  .game-title-actions { gap: 8px; }
+  .game-preview-toggle { padding: 0 8px; }
   .messages-panel-heading { padding: 14px 12px; }
   .messages-admin-member { align-items: flex-start; flex-wrap: wrap; }
   .messages-admin-member > div { width: 100%; }
