@@ -527,12 +527,24 @@ function GameMatchBoard({ match, userId, busy, onMove, onReset, preview = false 
 
     <div className="game-match-layout">
       <div className="tactical-pitch" role="grid" aria-label="Tactical soccer pitch">
+        <svg className="paper-soccer-markings" viewBox="0 0 7 13" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M.08 .08H6.92V12.92H.08Z M.08 6.5H6.92" />
+          <circle cx="3.5" cy="6.5" r="1.05" />
+          <circle cx="3.5" cy="6.5" r=".035" className="paper-soccer-spot" />
+          <rect x="1.25" y=".08" width="4.5" height="1.5" />
+          <rect x="2.15" y=".08" width="2.7" height=".65" />
+          <path d="M2.45 1.58 A1.05 1.05 0 0 0 4.55 1.58" />
+          <rect x="1.25" y="11.42" width="4.5" height="1.5" />
+          <rect x="2.15" y="12.27" width="2.7" height=".65" />
+          <path d="M2.45 11.42 A1.05 1.05 0 0 1 4.55 11.42" />
+          <rect x="2.35" y=".08" width="2.3" height=".34" className="paper-soccer-goal-net" />
+          <rect x="2.35" y="12.58" width="2.3" height=".34" className="paper-soccer-goal-net" />
+        </svg>
         {Array.from({ length: fieldHeight }, (_, y) => Array.from({ length: fieldWidth }, (_, x) => {
           const player = state.players.find((entry) => entry.x === x && entry.y === y)
           const canMove = Boolean(isMyTurn && myPlayer && !busy
             && distance(myPlayer.x, myPlayer.y, x, y) === 1
             && !player)
-          const sideClass = player?.teamId === match.teamA ? 'game-token-home' : 'game-token-away'
           const carrierClass = player?.userId === state.ballCarrierId ? ' has-ball' : ''
           const selfClass = player?.userId === userId ? ' is-you' : ''
           return <button
@@ -546,8 +558,11 @@ function GameMatchBoard({ match, userId, busy, onMove, onReset, preview = false 
               : `Pitch square ${x + 1}, ${y + 1}${canMove ? ', move here' : ''}`}
             onClick={() => moveTo(x, y)}
           >
-            {player && <span className={`game-player-token ${sideClass}${carrierClass}${selfClass}`}>
-              {player.slot + 1}
+            {player && <span className={`soccer-figurine${player.teamId === match.teamA ? ' home' : ' away'}${carrierClass}${selfClass}`}>
+              <i className="soccer-figurine-shadow" />
+              <i className="soccer-figurine-head" />
+              <i className="soccer-figurine-body">{player.slot + 1}</i>
+              <i className="soccer-figurine-legs" />
             </span>}
           </button>
         }))}
