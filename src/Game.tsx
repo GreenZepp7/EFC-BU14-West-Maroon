@@ -58,14 +58,14 @@ type GameRequest =
 const positionNames = ['Goalkeeper', 'Left back', 'Right back', 'Midfielder', 'Forward']
 const fieldWidth = 7
 const fieldHeight = 13
-const previewMatch: GameMatch = {
+const initialPreviewMatch: GameMatch = {
   id: 'preview-match',
   teamA: 'maroon-fc',
   teamB: 'northside-blue',
   teamAName: 'Maroon FC',
   teamBName: 'Northside Blue',
   status: 'active',
-  turnIndex: 6,
+  turnIndex: 8,
   scoreA: 1,
   scoreB: 0,
   state: {
@@ -89,6 +89,100 @@ const previewMatch: GameMatch = {
   updatedAt: '',
 }
 
+function previewTurnPlayer(match: GameMatch) {
+  const teamId = match.turnIndex % 2 === 0 ? match.teamA : match.teamB
+  const roster = match.state?.players
+    .filter((player) => player.teamId === teamId)
+    .sort((left, right) => left.slot - right.slot) ?? []
+  return roster.length ? roster[Math.floor(match.turnIndex / 2) % roster.length] : undefined
+}
+
+function applyPreviewMove(match: GameMatch, move: GameMove): GameMatch {
+  const state = match.state
+  const actor = previewTurnPlayer(match)
+  if (!state || !actor || match.status !== 'active') return match
+
+  let nextState = state
+  let scoreA = match.scoreA
+  let scoreB = match.scoreB
+  let status: GameMatch['status'] = match.status
+  let lastEvent: string
+
+  switch (move.type) {
+    case 'move': {
+      const adjacent = distance(actor.x, actor.y, move.x, move.y) === 1
+      const occupied = state.players.some((player) => player.x === move.x && player.y === move.y)
+      if (!adjacent || occupied) return match
+      nextState = {
+        ...state,
+        players: state.players.map((player) => player.userId === actor.userId
+          ? { ...player, x: move.x, y: move.y }
+          : player),
+      }
+      lastEvent = `${actor.displayName} moved.`
+      break
+    }
+    case 'pass': {
+      const target = state.players.find((player) => player.userId === move.targetUserId)
+      if (state.ballCarrierId !== actor.userId || !target || target.teamId !== actor.teamId
+        || distance(actor.x, actor.y, target.x, target.y) > 4) return match
+      nextState = { ...state, ballCarrierId: target.userId }
+      lastEvent = `${actor.displayName} passed to ${target.displayName}.`
+      break
+    }
+    case 'tackle': {
+      const carrier = state.players.find((player) => player.userId === state.ballCarrierId)
+      if (!carrier || carrier.teamId === actor.teamId
+        || distance(actor.x, actor.y, carrier.x, carrier.y) !== 1) return match
+      nextState = { ...state, ballCarrierId: actor.userId }
+      lastEvent = `${actor.displayName} won the ball with a tackle.`
+      break
+    }
+    case 'hold':
+      lastEvent = `${actor.displayName} held position.`
+      break
+    case 'shoot': {
+      if (state.ballCarrierId !== actor.userId) return match
+      const goalY = actor.teamId === match.teamA ? 0 : fieldHeight - 1
+      const shotDistance = distance(actor.x, actor.y, Math.floor(fieldWidth / 2), goalY)
+      if (shotDistance > 4) return match
+      if (Math.random() < Math.max(0.2, 0.72 - shotDistance * 0.12)) {
+        if (actor.teamId === match.teamA) scoreA += 1
+        else scoreB += 1
+        status = scoreA >= 3 || scoreB >= 3 ? 'finished' : match.status
+        const concedingTeamId = actor.teamId === match.teamA ? match.teamB : match.teamA
+        const kickoffPlayer = state.players.find((player) => player.teamId === concedingTeamId && player.slot === 3)
+          ?? state.players.find((player) => player.teamId === concedingTeamId)
+        if (kickoffPlayer) nextState = { ...state, ballCarrierId: kickoffPlayer.userId }
+        lastEvent = status === 'finished'
+          ? `${actor.displayName} scored the winning goal.`
+          : `${actor.displayName} scored! ${scoreA}–${scoreB}.`
+      } else {
+        const nearestOpponent = state.players
+          .filter((player) => player.teamId !== actor.teamId)
+          .sort((left, right) => distance(left.x, left.y, actor.x, actor.y)
+            - distance(right.x, right.y, actor.x, actor.y))[0]
+        if (!nearestOpponent) return match
+        nextState = { ...state, ballCarrierId: nearestOpponent.userId }
+        lastEvent = `${actor.displayName}'s shot was stopped by the defense.`
+      }
+      break
+    }
+  }
+
+  const nextMatch = {
+    ...match,
+    state: nextState,
+    scoreA,
+    scoreB,
+    status,
+    lastEvent,
+    turnIndex: status === 'finished' ? match.turnIndex : match.turnIndex + 1,
+  }
+  const nextPlayer = previewTurnPlayer(nextMatch)
+  return { ...nextMatch, currentTurnUserId: nextPlayer?.userId ?? null, currentTurnName: nextPlayer?.displayName ?? null }
+}
+
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
 }
@@ -108,6 +202,7 @@ function Game() {
   const [inviteCode, setInviteCode] = useState('')
   const [forbidden, setForbidden] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [previewMatch, setPreviewMatch] = useState<GameMatch>(initialPreviewMatch)
   const requestId = useRef(0)
 
   useEffect(() => {
@@ -234,14 +329,23 @@ function Game() {
           <p>Build a five-player side, challenge another team, and take turns on the pitch.</p>
         </div>
         <div className="game-title-actions">
-          {snapshot && <button className="game-preview-toggle" type="button" aria-pressed={previewOpen}
+          <button className="game-preview-toggle" type="button" aria-pressed={previewOpen}
             onClick={() => setPreviewOpen((open) => !open)}>
             {previewOpen ? <X size={14} /> : <Eye size={14} />}
             {previewOpen ? 'Close preview' : 'Preview match'}
-          </button>}
+          </button>
           <Gamepad2 size={26} aria-hidden="true" />
         </div>
       </section>
+
+      {previewOpen && <GameMatchBoard
+        match={previewMatch}
+        userId={previewMatch.currentTurnUserId ?? ''}
+        busy={previewMatch.status === 'finished'}
+        preview
+        onMove={(move) => setPreviewMatch((current) => applyPreviewMove(current, move))}
+        onReset={() => setPreviewMatch(initialPreviewMatch)}
+      />}
 
       {!supabase ? <section className="panel messages-access-panel">
         <h2>Game access is not configured</h2>
@@ -264,14 +368,6 @@ function Game() {
           </button>
         </section> : <>
           {error && <p className="messages-inline-error game-page-error" role="alert">{error}</p>}
-
-          {previewOpen && <GameMatchBoard
-            match={previewMatch}
-            userId="preview-you"
-            busy={false}
-            preview
-            onMove={() => undefined}
-          />}
 
           {snapshot?.team ? <section className="panel game-team-panel">
             <div className="section-heading">
@@ -382,11 +478,12 @@ function Game() {
   </div>
 }
 
-function GameMatchBoard({ match, userId, busy, onMove, preview = false }: {
+function GameMatchBoard({ match, userId, busy, onMove, onReset, preview = false }: {
   match: GameMatch
   userId: string
   busy: boolean
   onMove: (move: GameMove) => void
+  onReset?: () => void
   preview?: boolean
 }) {
   const state = match.state
@@ -404,7 +501,7 @@ function GameMatchBoard({ match, userId, busy, onMove, preview = false }: {
   const players = state.players
 
   function moveTo(x: number, y: number) {
-    if (!isMyTurn || !myPlayer || busy || preview) return
+    if (!isMyTurn || !myPlayer || busy) return
     const adjacent = distance(myPlayer.x, myPlayer.y, x, y) === 1
     const occupied = players.some((player) => player.x === x && player.y === y)
     if (adjacent && !occupied) onMove({ type: 'move', x, y })
@@ -417,17 +514,22 @@ function GameMatchBoard({ match, userId, busy, onMove, preview = false }: {
         <h2>{match.teamAName} <span className="game-score">{match.scoreA}–{match.scoreB}</span> {match.teamBName}</h2>
         <p>{match.lastEvent}</p>
       </div>
-      {preview ? <Eye size={18} className="game-preview-icon" aria-label="Sample match preview" />
+      {preview ? <span className="game-preview-controls">
+        <button className="messages-secondary-button" type="button" onClick={onReset}>
+          <RefreshCw size={14} /> Reset
+        </button>
+        <Eye size={18} className="game-preview-icon" aria-label="Sample match preview" />
+      </span>
         : <RefreshCw size={18} className="game-live-indicator" aria-label="Match updates automatically" />}
     </div>
 
-    {preview && <p className="game-preview-note">Sample match only. Controls are shown for preview and won’t change game data.</p>}
+    {preview && <p className="game-preview-note">Solo sandbox: take turns for both teams. Actions stay in this preview and are never saved.</p>}
 
     <div className="game-match-layout">
       <div className="tactical-pitch" role="grid" aria-label="Tactical soccer pitch">
         {Array.from({ length: fieldHeight }, (_, y) => Array.from({ length: fieldWidth }, (_, x) => {
           const player = state.players.find((entry) => entry.x === x && entry.y === y)
-          const canMove = Boolean(isMyTurn && myPlayer && !busy && !preview
+          const canMove = Boolean(isMyTurn && myPlayer && !busy
             && distance(myPlayer.x, myPlayer.y, x, y) === 1
             && !player)
           const sideClass = player?.teamId === match.teamA ? 'game-token-home' : 'game-token-away'
@@ -458,20 +560,20 @@ function GameMatchBoard({ match, userId, busy, onMove, preview = false }: {
         </div>
         {isMyTurn ? <>
           <p className="game-instruction">{preview
-            ? 'Sample controls are disabled; nothing will be saved.'
+            ? 'Play either side to try moves and tactical actions.'
             : 'Move one square on the pitch, or choose a tactical action.'}</p>
           {hasBall && <div className="game-action-group">
             <span>PASS TO</span>
             {teamMates.length ? teamMates.map((player) => <button key={player.userId} className="messages-secondary-button"
-              type="button" disabled={busy || preview} onClick={() => onMove({ type: 'pass', targetUserId: player.userId })}>
+              type="button" disabled={busy} onClick={() => onMove({ type: 'pass', targetUserId: player.userId })}>
               {player.displayName}
             </button>) : <small>No teammate is close enough.</small>}
           </div>}
-          {hasBall && shotDistance <= 4 && <button className="messages-primary-button" type="button" disabled={busy || preview}
+          {hasBall && shotDistance <= 4 && <button className="messages-primary-button" type="button" disabled={busy}
             onClick={() => onMove({ type: 'shoot' })}>Shoot on goal</button>}
-          {canTackle && <button className="messages-secondary-button" type="button" disabled={busy || preview}
+          {canTackle && <button className="messages-secondary-button" type="button" disabled={busy}
             onClick={() => onMove({ type: 'tackle' })}>Tackle for the ball</button>}
-          <button className="game-hold-button" type="button" disabled={busy || preview}
+          <button className="game-hold-button" type="button" disabled={busy}
             onClick={() => onMove({ type: 'hold' })}>Hold position · end turn</button>
         </> : <p className="game-instruction">The pitch updates automatically after each move.</p>}
         <div className="game-legend">

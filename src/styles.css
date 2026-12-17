@@ -471,6 +471,7 @@ a.next-location:hover { color: var(--maroon); text-decoration: underline; }
 .game-note { margin-top: 9px; color: #849194; font-size: 9px; }
 .game-page-error { margin: 0 0 14px; }
 .game-match-panel .section-heading { align-items: center; }
+.game-preview-controls { display: flex; align-items: center; gap: 12px; }
 .game-preview-note {
   margin: 0 0 16px;
   padding: 10px 12px;
